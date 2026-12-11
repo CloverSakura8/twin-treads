@@ -1,0 +1,263 @@
+// Keyboard and controller input, joining players to slots, rumble, and the controls screen
+// where the keyboard keys and controller buttons can be changed (saved in localStorage).
+'use strict';
+
+// dirs: up, right, down, left. Both keyboard layouts can be changed on the controls screen.
+const KB_DEFAULT = [
+  { dirs: ['KeyW', 'KeyD', 'KeyS', 'KeyA'], fire: ['Space'] },
+  { dirs: ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'], fire: ['Enter', 'Slash'] },
+];
+// Controller buttons, by standard-layout number. Until the player changes one (custom: true) the original
+// handling is used, which also covers controllers without the standard layout.
+const PAD_DEFAULT = { dirs: [[12], [15], [13], [14]], fire: [0, 1, 2, 3, 5, 7], pause: [9, 8], custom: false };
+const FIXED_KEYS = ['Escape', 'KeyP', 'KeyM', 'KeyF', 'KeyC'];      // pause, mute, fullscreen, controls: can't be rebound
+const clone = o => JSON.parse(JSON.stringify(o));
+const KB = clone(KB_DEFAULT);
+let padMap = clone(PAD_DEFAULT);
+function validControls(s) {
+  const strs = a => Array.isArray(a) && a.every(v => typeof v === 'string'), ints = a => Array.isArray(a) && a.every(v => Number.isInteger(v) && v >= 0);
+  return s && Array.isArray(s.kb) && s.kb.length === 2 && s.kb.every(k => k && strs(k.dirs) && k.dirs.length === 4 && strs(k.fire)) &&
+         s.pad && Array.isArray(s.pad.dirs) && s.pad.dirs.length === 4 && s.pad.dirs.every(ints) && ints(s.pad.fire) && ints(s.pad.pause);
+}
+try {
+  const s = JSON.parse(localStorage.getItem('twinTreadsControls') || 'null');
+  if (validControls(s)) { s.kb.forEach((k, i) => { KB[i].dirs = k.dirs; KB[i].fire = k.fire; }); padMap = { dirs: s.pad.dirs, fire: s.pad.fire, pause: s.pad.pause, custom: !!s.pad.custom }; }
+} catch (e) {}
+function saveControls() {
+  try { localStorage.setItem('twinTreadsControls', JSON.stringify({ kb: KB.map(k => ({ dirs: k.dirs, fire: k.fire })), pad: padMap })); } catch (e) {}
+}
+
+const held = new Set(), pressed = new Set(), kbStack = [[], []];
+function boundKey(code) { return KB.some(k => k.dirs.includes(code) || k.fire.includes(code)); }
+addEventListener('keydown', e => {
+  audio();
+  if (e.code.startsWith('Arrow') || e.code === 'Space' || e.code === 'Enter' || e.code === 'Slash' || boundKey(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  held.add(e.code); pressed.add(e.code);
+  KB.forEach((k, i) => {
+    const d = k.dirs.indexOf(e.code);
+    if (d >= 0) { const s = kbStack[i], j = s.indexOf(d); if (j >= 0) s.splice(j, 1); s.push(d); }
+  });
+  if (e.code === 'KeyM') muted = !muted;
+  if (e.code === 'KeyF') {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  }
+});
+addEventListener('keyup', e => {
+  held.delete(e.code);
+  KB.forEach((k, i) => {
+    const d = k.dirs.indexOf(e.code);
+    if (d >= 0) { const s = kbStack[i], j = s.indexOf(d); if (j >= 0) s.splice(j, 1); }
+  });
+});
+addEventListener('blur', () => { held.clear(); kbStack[0].length = 0; kbStack[1].length = 0; });
+addEventListener('pointerdown', audio);
+
+const padState = {};
+let padGen = 0;                        // goes up whenever the controller layout changes
+const NEUTRAL = { dir: -1, fire: false, firePressed: false, startPressed: false, selectPressed: false, dirPressed: -1, rawPressed: [], live: false };
+function pollPads() {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  const seen = new Set(), m = padMap.custom ? padMap : null;
+  for (const gp of list) {
+    if (!gp || !gp.connected) continue;
+    seen.add(gp.index);
+    const st = padState[gp.index] || (padState[gp.index] = { dir: -1, fire: false, start: false, select: false, dHeld: [], cur: -1, raw: [], gen: padGen });
+    const b = gp.buttons, std = gp.mapping === 'standard';
+    const on = i => !!(b[i] && (b[i].pressed || b[i].value > 0.5));
+    const dHeld = [];
+    if (m) { for (let d = 0; d < 4; d++) if (m.dirs[d].some(on)) dHeld.push(d); }
+    else if (std) { if (on(12)) dHeld.push(0); if (on(15)) dHeld.push(1); if (on(13)) dHeld.push(2); if (on(14)) dHeld.push(3); }
+    let dir = -1;
+    if (dHeld.length) {
+      const fresh = dHeld.filter(d => !st.dHeld.includes(d));
+      dir = fresh.length ? fresh[0] : (dHeld.includes(st.cur) ? st.cur : dHeld[0]);
+      st.cur = dir;
+    } else {
+      st.cur = -1;
+      const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, mx = Math.abs(ax), my = Math.abs(ay);
+      if (mx > 0.45 || my > 0.45) {
+        const prevH = st.dir === 1 || st.dir === 3;
+        const horiz = st.dir < 0 ? mx > my : (prevH ? mx + 0.15 > my : mx > my + 0.15);
+        dir = horiz ? (ax > 0 ? 1 : 3) : (ay > 0 ? 2 : 0);
+      }
+    }
+    st.dHeld = dHeld;
+    const fire = m ? m.fire.some(on) : std ? (on(0) || on(1) || on(2) || on(3) || on(5) || on(7)) : (on(0) || on(1) || on(2) || on(3));
+    const start = m ? m.pause.some(on) : on(9) || (std && on(8));
+    const select = std && on(8) && !(m && m.fire.includes(8));      // Select/Back/View opens the controls screen from the lobby or pause
+    const raw = Array.from(b, (_, i) => on(i));
+    st.rawPressed = raw.map((v, i) => v && !st.raw[i]); st.raw = raw;
+    // the layout just changed: buttons already held don't count as new presses (else the button
+    // that was just bound would fire, confirm or go back on the very next frame)
+    if (st.gen !== padGen) { st.gen = padGen; st.fire = fire; st.start = start; st.select = select; st.dir = dir; }
+    st.firePressed = fire && !st.fire; st.startPressed = start && !st.start; st.selectPressed = select && !st.select;
+    st.dirPressed = dir >= 0 && dir !== st.dir ? dir : -1;
+    st.fire = fire; st.start = start; st.select = select; st.dir = dir; st.id = gp.id; st.gp = gp; st.live = true;
+  }
+  for (const k in padState) if (!seen.has(+k)) {
+    const st = padState[k];
+    st.live = false; st.dir = st.dirPressed = -1; st.fire = st.start = st.select = st.firePressed = st.startPressed = st.selectPressed = false;
+    st.gp = null; st.raw = []; st.rawPressed = [];
+  }
+}
+const slots = [null, null];            // input source id per player: 'pad:N' or 'kb:N'
+const consumed = new Set();
+function srcInput(src) {
+  if (!src) return NEUTRAL;
+  if (src[0] === 'p') { const st = padState[src.slice(4)]; return st && st.live ? st : NEUTRAL; }
+  const i = +src.slice(3), k = KB[i], s = kbStack[i];
+  return { dir: s.length ? s[s.length - 1] : -1, fire: k.fire.some(c => held.has(c)),
+           firePressed: k.fire.some(c => pressed.has(c)), startPressed: false, live: true };
+}
+function srcLive(src) { return !!src && (src[0] === 'k' || !!(padState[src.slice(4)] && padState[src.slice(4)].live)); }
+function srcName(src) {
+  if (!src) return '';
+  if (src[0] === 'k') return kbName(+src.slice(3));
+  const st = padState[src.slice(4)];
+  const id = st && st.id ? st.id.replace(/\s*\(.*\)\s*$/, '').trim() : 'Controller';
+  return (id.length > 26 ? id.slice(0, 25) + '…' : id) || 'Controller';
+}
+function livePads() { return Object.keys(padState).filter(k => padState[k].live).length; }
+function allSources() {
+  const a = Object.keys(padState).filter(k => padState[k].live).map(k => 'pad:' + k);
+  a.push('kb:0', 'kb:1');
+  return a;
+}
+function handleJoins() {
+  for (const src of allSources()) {
+    if (slots.includes(src)) continue;
+    const inp = srcInput(src);
+    if (!(inp.firePressed || inp.startPressed)) continue;
+    let i = slots.findIndex(s => s && !srcLive(s));   // take over a slot whose controller dropped out
+    if (i < 0) i = slots.indexOf(null);
+    if (i < 0) continue;
+    slots[i] = src; consumed.add(src); sfx.join(); audio();
+    if (inGame() && !players[i]) { players[i] = makePlayer(i); spawnPlayer(players[i]); }
+  }
+}
+function joinedPress() {
+  return slots.some(s => { if (!s || consumed.has(s)) return false; const i = srcInput(s); return i.firePressed || i.startPressed; });
+}
+function pausePress() {
+  if (pressed.has('KeyP') || pressed.has('Escape')) return true;
+  return slots.some(s => s && !consumed.has(s) && srcInput(s).startPressed);
+}
+function rumble(p, strength, ms) {
+  const src = slots[p.idx]; if (!src || src[0] !== 'p') return;
+  const st = padState[src.slice(4)], gp = st && st.gp;
+  try { if (gp && gp.vibrationActuator && gp.vibrationActuator.playEffect) gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength }); } catch (e) {}
+}
+
+// ---- names shown for keys and buttons ----
+const KEY_NAMES = { ArrowUp: '↑', ArrowRight: '→', ArrowDown: '↓', ArrowLeft: '←', Space: 'Space', Enter: 'Enter', Slash: '/', Period: '.', Comma: ',',
+  Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', Tab: 'Tab',
+  Backspace: 'Bksp', CapsLock: 'Caps', ShiftLeft: 'L-Shift', ShiftRight: 'R-Shift', ControlLeft: 'L-Ctrl', ControlRight: 'R-Ctrl',
+  AltLeft: 'L-Alt', AltRight: 'R-Alt', MetaLeft: 'L-Cmd', MetaRight: 'R-Cmd', NumpadEnter: 'Num Enter' };
+function keyLabel(code) {
+  if (!code) return '—';
+  if (KEY_NAMES[code]) return KEY_NAMES[code];
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return 'Num ' + code.slice(6);
+  return code;
+}
+const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'L-stick', 'R-stick', 'D↑', 'D↓', 'D←', 'D→', 'Home'];
+function padLabel(b) { return PAD_NAMES[b] || 'Btn ' + b; }
+// 'WASD', 'arrow' or the four keys in up-left-down-right order
+function kbDirsLabel(i) {
+  const d = KB[i].dirs.join();
+  return d === KB_DEFAULT[0].dirs.join() ? 'WASD' : d === KB_DEFAULT[1].dirs.join() ? 'arrow' : [0, 3, 2, 1].map(j => keyLabel(KB[i].dirs[j])).join(' ');
+}
+function kbName(i) { const d = kbDirsLabel(i); return 'Keyboard: ' + (d === 'arrow' ? 'Arrows' : d) + ' + ' + keyLabel(KB[i].fire[0]); }
+
+// ---- the controls screen ----
+// Columns: keyboard P1, keyboard P2, controllers. Rows: up, right, down, left, fire, pause, then the buttons row.
+const CTL_ROWS = ['UP', 'RIGHT', 'DOWN', 'LEFT', 'FIRE', 'PAUSE'];
+let ctl = { col: 0, row: 0, wait: null, back: 'lobby', msg: '' };
+function wantsControls() { return pressed.has('KeyC') || Object.keys(padState).some(k => padState[k].live && padState[k].selectPressed); }
+function openControls() { ctl = { col: 0, row: 0, wait: null, back: state, msg: '' }; state = 'controls'; sfx.tick(); }
+function ctlUsable(col, row) { return row !== 5 || col === 2; }     // keyboard pause is always P / Esc
+// menu navigation: arrows, WASD, Enter, Space, Esc and every bound key, plus any controller's D-pad, stick, fire and Start
+function menuInput() {
+  const out = { dir: -1, ok: false, back: false }, keys = [['ArrowUp', 'KeyW'], ['ArrowRight', 'KeyD'], ['ArrowDown', 'KeyS'], ['ArrowLeft', 'KeyA']];
+  for (let d = 0; d < 4; d++) if (keys[d].some(c => pressed.has(c)) || KB.some(k => pressed.has(k.dirs[d]))) out.dir = d;
+  if (['Enter', 'Space', 'NumpadEnter'].some(c => pressed.has(c)) || KB.some(k => k.fire.some(c => pressed.has(c)))) out.ok = true;
+  if (pressed.has('Escape') || pressed.has('Backspace')) out.back = true;
+  for (const k in padState) {
+    const st = padState[k];
+    if (!st.live) continue;
+    if (st.dirPressed >= 0) out.dir = st.dirPressed;
+    if (st.firePressed) out.ok = true;
+    if (st.startPressed || st.selectPressed) out.back = true;
+  }
+  return out;
+}
+// Put `val` as the only entry of list `target`. Any other list that had it loses it, or, if it was that
+// list's only entry, gets target's old first entry instead (a swap), so no action is left with nothing.
+function swapIn(lists, target, val) {
+  const old = target.find(v => v !== val);
+  for (const l of lists) {
+    if (l === target) continue;
+    const j = l.indexOf(val);
+    if (j < 0) continue;
+    if (l.length > 1 || old === undefined || l.includes(old)) l.splice(j, 1); else l[j] = old;
+  }
+  target.length = 0; target.push(val);
+}
+function bindKey(i, row, code) {
+  // directions are single keys: wrap them in lists so swapIn can treat everything alike, then unwrap
+  const lists = [];
+  for (const k of KB) { k.dirs.forEach((c, d) => lists.push({ k, d, l: c ? [c] : [] })); lists.push({ k, fire: true, l: k.fire }); }
+  const target = lists.find(e => e.k === KB[i] && (row === 4 ? e.fire : e.d === row));
+  swapIn(lists.map(e => e.l), target.l, code);
+  for (const e of lists) if (!e.fire) e.k.dirs[e.d] = e.l[0];
+  kbStack[0].length = kbStack[1].length = 0; held.clear();
+  saveControls();
+}
+function bindPad(row, btn) {
+  if (!padMap.custom) padMap = { ...clone(PAD_DEFAULT), custom: true };
+  const lists = [...padMap.dirs, padMap.fire, padMap.pause];
+  swapIn(lists, lists[row], btn);
+  padGen++; saveControls();
+}
+function resetControls() {
+  KB.forEach((k, i) => { k.dirs = KB_DEFAULT[i].dirs.slice(); k.fire = KB_DEFAULT[i].fire.slice(); });
+  padMap = clone(PAD_DEFAULT); padGen++; kbStack[0].length = kbStack[1].length = 0;
+  try { localStorage.removeItem('twinTreadsControls'); } catch (e) {}
+}
+function updateControls(dt) {
+  const w = ctl.wait;
+  if (w) {
+    w.t -= dt;
+    if (pressed.has('Escape') || w.t <= 0) { ctl.wait = null; ctl.msg = 'Not changed'; return; }
+    const what = (ctl.col < 2 ? 'P' + (ctl.col + 1) + ' ' : 'CONTROLLER ') + CTL_ROWS[ctl.row] + ' is now ';
+    if (ctl.col < 2) {
+      for (const c of pressed) if (!FIXED_KEYS.includes(c)) { bindKey(ctl.col, ctl.row, c); ctl.wait = null; ctl.msg = what + keyLabel(c); sfx.join(); return; }
+    } else {
+      for (const k in padState) {
+        const st = padState[k], b = st.live && st.rawPressed ? st.rawPressed.indexOf(true) : -1;
+        if (b >= 0) { bindPad(ctl.row, b); ctl.wait = null; ctl.msg = what + padLabel(b); sfx.join(); return; }
+      }
+    }
+    return;
+  }
+  const m = menuInput();
+  if (m.back) { state = ctl.back; return; }
+  if (m.dir === 0 || m.dir === 2) {
+    const step = m.dir === 0 ? -1 : 1;
+    do ctl.row = (ctl.row + step + 7) % 7; while (ctl.row < 6 && !ctlUsable(ctl.col, ctl.row));
+    sfx.tick();
+  } else if (m.dir === 1 || m.dir === 3) {
+    ctl.col = (ctl.col + (m.dir === 1 ? 1 : -1) + 3) % 3;
+    if (ctl.row < 6 && !ctlUsable(ctl.col, ctl.row)) ctl.row = 4;
+    sfx.tick();
+  }
+  if (m.ok) {
+    if (ctl.row === 6) {
+      if (ctl.col < 2) { resetControls(); ctl.msg = 'Controls reset to the defaults'; sfx.power(); }
+      else state = ctl.back;
+    } else { ctl.wait = { t: 10 }; ctl.msg = ''; sfx.tick(); }
+  }
+}
