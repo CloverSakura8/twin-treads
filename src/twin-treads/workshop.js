@@ -97,6 +97,7 @@ function drawUpgrades() {
   ctx.fillStyle = 'rgba(7,11,20,0.93)'; ctx.fillRect(0, HUD, W, PH);
   if (!list.length) return;
   txt('WORKSHOP', TILE.x, HUD + 20, 22, '#ffffff', 'left', 800);
+  if (thisRun) { const w = ctx.measureText('WORKSHOP').width; txt('PROGRESS SAVED', TILE.x + w + 12, HUD + 21, 9.5, '#6dffb0', 'left', 800); }
   const tw = twistFor(wave + 1);
   txt('NEXT: LEVEL ' + (wave + 1) + ' OF ' + MAX_LEVEL + (nb ? '   ' + nb.next : tw ? '   ' + TWISTS[tw].name + ': ' + TWISTS[tw].desc.toUpperCase() : ''), TILE.x, HUD + 37, 9, nb ? '#ffc0cc' : tw ? '#ff9de0' : '#8494b0', 'left', 700);
   // the pot

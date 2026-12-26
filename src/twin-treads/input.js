@@ -171,7 +171,7 @@ function handleJoins() {
     if (i < 0) i = slots.indexOf(null);
     if (i < 0) continue;
     slots[i] = src; consumed.add(src); sfx.join(); audio();
-    if (inGame() && !players[i]) { players[i] = makePlayer(i); bank.cash += START_CASH; spawnPlayer(players[i]); }
+    if (inGame() && !players[i]) { players[i] = makePlayer(i); if (!claimTank(i, true)) bank.cash += START_CASH; spawnPlayer(players[i]); }
   }
 }
 function joinedPress() {

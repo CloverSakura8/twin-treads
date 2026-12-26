@@ -1,13 +1,13 @@
 // The pause menu: resume, restart, controls, quit, or go and play the other game. Any controller or keyboard that's playing can use it.
-// Restart and quit throw the run away, so they ask for a second press.
+// Restarting or leaving in the middle of a level loses that level, so they ask for a second press.
 'use strict';
 
 const PAUSE_ITEMS = [
   { name: 'RESUME', note: 'Back to the game' },
-  { name: 'RESTART GAME', note: 'Start again from level 1, with nothing bought', sure: 'Lose this run and restart? Press again' },
+  { name: 'RESTART GAME', note: 'Start again from level 1, with nothing bought', sure: 'Give up this run and start again? Press again' },
   { name: 'CONTROLS', note: 'See or change the buttons' },
-  { name: 'QUIT TO START', note: 'Back to the first screen', sure: 'Lose this run and quit? Press again' },
-  { name: 'CHANGE GAME', note: 'Go to the home screen and pick the other game', sure: 'Lose this run and leave? Press again' },
+  { name: 'QUIT TO START', get note() { return leaveNote(false); }, get sure() { return leaveNote(true); } },
+  { name: 'CHANGE GAME', get note() { return leaveNote(false); }, get sure() { return leaveNote(true); } },
 ];
 function leaveGame() { location.href = 'index.html'; }      // the page with both games on it
 let pauseMenu = { at: 0, sure: false };

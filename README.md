@@ -24,6 +24,6 @@ To play without the internet, download the whole repository and open `index.html
 | `twin-tanks.html`, `src/twin-tanks/` | Twin Tanks, which started as a copy of Twin Treads |
 | `pictures/` | The pictures on the home screen |
 
-The two games share no code, so changing one never affects the other. Each keeps its own best score and controls in the browser. The first time you open Twin Tanks, it starts with any controls you've changed in Twin Treads.
+The two games share no code, so changing one never affects the other. Each keeps its own saved game, best score and controls in the browser. The first time you open Twin Tanks, it starts with any controls you've changed in Twin Treads.
 
 `GAME_SUMMARY.md` describes the very first, 20-level version of Twin Treads.

@@ -15,6 +15,9 @@
   a { flex: 0 1 min(500px, 74vh); display: block; padding: 14px 14px 18px; border-radius: 18px; border: 3px solid #273550; background: rgba(8,13,24,0.78); color: inherit; text-decoration: none; text-align: center; transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s; }
   a.on { transform: scale(1.025); border-color: var(--b); box-shadow: 0 0 34px color-mix(in srgb, var(--b) 45%, transparent); outline: none; }
   a.go { transform: scale(1.07); filter: brightness(1.35); }
+  .shot { position: relative; }
+  .save { position: absolute; right: 10px; bottom: 10px; padding: 6px 12px; border-radius: 8px; background: rgba(7,11,20,0.88); color: #6dffb0; font-size: 15px; font-weight: 700; }
+  .save:empty { display: none; }
   img { display: block; width: 100%; aspect-ratio: 7 / 5; object-fit: cover; border-radius: 9px; }
   h2 { margin: 14px 0 6px; font-size: clamp(26px, 4.6vh, 42px); line-height: 1.1; font-weight: 800; background: linear-gradient(90deg, var(--a), var(--b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   a p { margin: 0 auto; max-width: 25em; font-size: 16px; line-height: 1.4; color: #b4c2da; }
@@ -26,9 +29,9 @@
 <body>
 <h1>Pick a game</h1>
 <main>
-  <a href="twin-treads.html" style="--a:#ff4f87;--b:#35d6ff"><img src="pictures/twin-treads.jpg" alt="Twin Treads: the whole arena on one screen, with your base at the bottom and theirs at the top">
+  <a href="twin-treads.html" style="--a:#ff4f87;--b:#35d6ff" data-save="twinTreadsSave"><div class="shot"><img src="pictures/twin-treads.jpg" alt="Twin Treads: the whole arena on one screen, with your base at the bottom and theirs at the top"><span class="save"></span></div>
     <h2>Twin Treads</h2><p>The original. One screen, your base at the bottom, theirs at the top.</p></a>
-  <a href="twin-tanks.html" style="--a:#ffd84d;--b:#6dffb0"><img src="pictures/twin-tanks.jpg" alt="Twin Tanks: breaking into a walled enemy base on a big, partly dark map">
+  <a href="twin-tanks.html" style="--a:#ffd84d;--b:#6dffb0" data-save="twinTanksSave"><div class="shot"><img src="pictures/twin-tanks.jpg" alt="Twin Tanks: breaking into a walled enemy base on a big, partly dark map"><span class="save"></span></div>
     <h2>Twin Tanks</h2><p>A big map to explore, several enemy bases, and AI tanks to command.</p></a>
 </main>
 <p id="hint"></p>
@@ -70,7 +73,10 @@ function poll() {
   requestAnimationFrame(poll);
 }
 // coming back with the browser's Back button shows the page as it was left, so tidy up first
-addEventListener('pageshow', () => { going = false; cards.forEach(c => c.classList.remove('go')); for (const k in down) delete down[k]; });
+function showSaves() {      // how far each saved game has got
+  for (const c of cards) { let n = 0; try { n = JSON.parse(localStorage.getItem(c.dataset.save)).level; } catch (e) {} c.querySelector('.save').textContent = Number.isInteger(n) && n > 1 ? 'Saved at level ' + n : ''; }
+}
+addEventListener('pageshow', () => { showSaves(); going = false; cards.forEach(c => c.classList.remove('go')); for (const k in down) delete down[k]; });
 choose(at); poll();
 </script>
 </body>

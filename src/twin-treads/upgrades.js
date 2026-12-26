@@ -36,6 +36,7 @@ function newShop(p) { return { r: 0, c: 0, moved: false, ready: false, dir: srcI
 function openUpgrades() {
   state = 'upgrade'; shopLock = 0.6; shopT = null; shopDone = 0; banner = null; bullets = []; powerups = []; bolts = []; strikes = [];
   for (const p of players) if (p) p.shop = newShop(p);
+  saveGame();
 }
 function moveCursor(s, dir) {
   const wide = r => r === READY_ROW ? 1 : SHOP[r].keys.length;
@@ -63,6 +64,7 @@ function updateUpgrades(dt) {
     if (!k) { s.ready = !s.ready; if (s.ready) sfx.join(); else sfx.tick(); continue; }
     const why = techState(p, k).why, did = buyTech(p, k);
     s.msgT = 1.4; s.good = !!did;
+    if (did) saveGame();
     if (did) { s.pop = 0.35; s.msg = did === 'bought' && k === 'thaw' ? 'YOURS! If they freeze, press ' + kitButton(src) : did === 'unlocked' ? 'UNLOCKED! Now buy it with cash' : did === 'sold' ? 'SOLD' : UPG[k].kit ? 'YOURS! Use it with ' + kitButton(src) : 'BOUGHT'; if (did === 'unlocked') sfx.unlock(); else sfx.power(); }
     else { s.msg = why; sfx.nope(); }
   }

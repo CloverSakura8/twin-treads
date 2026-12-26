@@ -57,6 +57,15 @@ Pausing works during a level and in the workshop. The pause menu lets you resume
 
 Press `C` (or Select / Back / View on a controller) in the lobby, or choose Controls in the pause menu, to change the controls. Pick an action with the arrows or D-pad, press Enter or fire, then press the new key or button. A key or button already in use is swapped over. Controller changes apply to every controller, and the left stick always steers. `P`, `Esc`, `M`, `F` and `C` are fixed. Settings are saved in the browser; "Reset to defaults" puts everything back.
 
+### Saving
+
+The game saves by itself every time you reach the workshop, and after everything you buy. Next time, join as usual and choose **Continue**, and you're back in the workshop before the level you'd reached. If you leave in the middle of a level, you start that level again.
+
+- If you lose, the save stays. You can have another go at that level, with a full core and at least three tanks each.
+- **New game** leaves your save alone until the new run has cleared level 1.
+- If only one of you carries on, the other's tank is kept, and they get it back when they join. The first to press a button is Player 1.
+- There's one save for each game. It lives in the browser, so another computer has its own, and clearing the browser's data for the site deletes it.
+
 ### Bombs
 
 Everyone has a bomb from the start. Press the bomb button to put it down, drive away, and press it again. The ring shows how far the blast reaches. It destroys tanks and brick and hurts enemy bases, and it hurts you, your partner and your AI tanks too. Enemy shells set it off early, and bombs close together go off together. It recharges a few seconds after it blows.
@@ -179,6 +188,7 @@ No build step and no dependencies. Open `twin-tanks.html` in Chrome and play. It
 | `ally.js` | Your AI tanks: orders, choosing targets, exploring |
 | `pickups.js` | What each pickup does |
 | `upgrades.js` | The workshop's rules: unlocking, prices, buying, cursors, Ready |
+| `save.js` | Saving progress and carrying on (saved in localStorage as `twinTanksSave`) |
 | `game.js` | Starting levels, game over, and the per-frame update for each screen |
 | `icons.js` | The small icons for every technology |
 | `draw.js` | Canvas setup and drawing the world |

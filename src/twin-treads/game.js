@@ -2,14 +2,16 @@
 // (lobby, controls, playing, paused, upgrade, game over).
 'use strict';
 
-function newGame() {
+// everything back to how it is before level 1
+function resetGame() {
   players = [null, null]; tanks = [];
   for (let i = 0; i < 2; i++) if (slots[i]) players[i] = makePlayer(i);
   core = { hp: 3, max: 3, flash: 0, shield: 0 }; teamUp = noTeamUp(); allies = []; lastBox = '';
   bank = { cash: START_CASH * players.filter(Boolean).length, rp: START_RP }; unlocked = new Set();
   won = false; parts = []; shake = 0; combo = { n: 0, t: 0, best: 0 };
-  startWave(1);
+  thisRun = false; bench = [null, null]; startAt = 0;
 }
+function newGame() { resetGame(); startWave(1); }
 
 function startWave(n) {
   wave = n; levelT = 0; twist = twistFor(n); fields.clear(); scars = []; flash = null; orderT = 0; combo.n = combo.t = 0; hq = newHQ(n); genMap(n); buildBase();
@@ -39,7 +41,7 @@ function startWave(n) {
 function gameOver(why, victory) {
   if (state === 'gameover') return;
   state = 'gameover'; overT = 0; overWhy = why; won = !!victory;
-  keepBest();
+  keepBest(); saveAfterGame(victory);
 }
 
 function updateParts(dt) {
@@ -175,12 +177,13 @@ function update(dt) {
     handleJoins();
     if (pressed.has('Escape')) { if (!slots[0] && !slots[1]) leaveGame(); slots[0] = slots[1] = null; state = 'lobby'; }
     if (!slots[0] && !slots[1]) state = 'lobby';
+    if (state === 'lobby' && saved && (slots[0] || slots[1])) pickStart();
     if (state === 'lobby') { if (joinedPress()) { state = 'countdown'; cd = 3; cdLast = 4; } }
     else {
       cd -= dt;
       const n = Math.ceil(cd);
       if (n !== cdLast && n > 0) { cdLast = n; sfx.tick(); }
-      if (cd <= 0) newGame();
+      if (cd <= 0) { if (saved && startAt === 0) resumeGame(saved); else newGame(); }
     }
   } else if (state === 'playing' || state === 'clear') {
     handleJoins();

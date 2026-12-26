@@ -111,14 +111,17 @@ function drawLobby() {
   const any = slots[0] || slots[1];
   if (state === 'countdown') {
     txt(String(Math.max(1, Math.ceil(cd))), MW / 2, 412, 56, '#ffffff', 'center', 800);
+    if (saved && startAt === 0) txt('CONTINUING LEVEL ' + saved.level, MW / 2, 376, 12, '#6dffb0', 'center', 800);
     if (!(slots[0] && slots[1])) txt('second player can still join', MW / 2, 452, 11, '#9fb3d1', 'center', 600);
-  } else if (any) {
+  } else if (any && saved) drawStartChoice();
+  else if (any) {
     if (Math.floor(time * 2) % 2) txt('PRESS FIRE AGAIN TO START', MW / 2, 400, 18, '#ffffff', 'center', 800);
     txt(slots[0] && slots[1] ? 'Both players ready' : 'Playing solo? Start now, or wait for a second player to join', MW / 2, 428, 11, '#9fb3d1', 'center', 600);
   } else {
     const n = livePads();
     if (padsBlocked) txt('Controllers are blocked in this preview. Open the game in Chrome to use them.', MW / 2, 404, 13, '#ffd84d', 'center', 700);
     else txt(n ? n + ' controller' + (n > 1 ? 's' : '') + ' detected' : 'No controllers seen yet: press a button on each one to wake it', MW / 2, 404, 13, n ? '#6dffb0' : '#ffd84d', 'center', 700);
+    if (saved) txt('SAVED GAME AT LEVEL ' + saved.level, MW / 2, 430, 12, '#6dffb0', 'center', 800);
   }
   txt('MOVE  D-pad / left stick      FIRE  ' + padFireLabel() + '      BOMB  ' + padBombLabel() + '  (keys: ' + [0, 1].map(i => KB[i].bomb.map(keyLabel).join(', ') || '—').join('  ') + ')      PAUSE  ' + padPauseLabel(), MW / 2, 462, 10, '#6c7a94', 'center', 700);
   txt('USE KIT  ' + padKitLabel() + '  (keys: ' + [0, 1].map(i => KB[i].kit.map(keyLabel).join(', ') || '—').join(' / ') + ')      SWITCH KIT  ' + padSwapLabel() + '  (keys: ' + [0, 1].map(i => KB[i].swap.map(keyLabel).join(', ') || '—').join(' / ') + ')      AI ORDERS  ' + padOrderLabel() + '  (keys: ' + [0, 1].map(i => KB[i].order.map(keyLabel).join(', ') || '—').join(' / ') + ')', MW / 2, 479, 10, '#6c7a94', 'center', 700);
@@ -178,6 +181,7 @@ function drawGameOver() {
   for (const p of players) if (p) { total += p.score; txt('PLAYER ' + (p.idx + 1) + '    ' + p.score, MW / 2, y, 16, PCOL[p.idx].col, 'center', 800); y += 28; }
   txt('TEAM  ' + total + (total >= best && total > 0 ? '   NEW BEST' : '   ·   best ' + best), MW / 2, y + 8, 14, '#ffffff', 'center', 800);
   if (combo.best > 2) txt('BEST COMBO  ' + combo.best + ' in a row', MW / 2, y + 30, 11, '#ff9de0', 'center', 700);
+  if (!won && thisRun && saved) txt('You can try level ' + saved.level + ' again, with everything you\'ve bought', MW / 2, y + 84, 12, '#6dffb0', 'center', 700);
   if (overT > 1.5 && Math.floor(time * 2) % 2) txt('PRESS FIRE TO CONTINUE', MW / 2, y + 60, 15, '#ffffff', 'center', 800);
 }
 function render() {
