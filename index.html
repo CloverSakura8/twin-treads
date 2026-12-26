@@ -11,7 +11,7 @@
     font-family: "Avenir Next", "Futura", system-ui, sans-serif;
     background: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1.5px) 0 0 / 32px 32px, linear-gradient(#0c1424, #131f38) fixed; }
   h1 { margin: 0; font-size: clamp(30px, 5.4vh, 54px); font-weight: 800; letter-spacing: 0.02em; color: #ffffff; }
-  main { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; width: 100%; }
+  main { display: flex; flex-wrap: nowrap; justify-content: center; gap: 28px; width: 100%; }
   a { flex: 0 1 min(500px, 74vh); display: block; padding: 14px 14px 18px; border-radius: 18px; border: 3px solid #273550; background: rgba(8,13,24,0.78); color: inherit; text-decoration: none; text-align: center; transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s; }
   a.on { transform: scale(1.025); border-color: var(--b); box-shadow: 0 0 34px color-mix(in srgb, var(--b) 45%, transparent); outline: none; }
   a.go { transform: scale(1.07); filter: brightness(1.35); }
@@ -19,6 +19,7 @@
   h2 { margin: 14px 0 6px; font-size: clamp(26px, 4.6vh, 42px); line-height: 1.1; font-weight: 800; background: linear-gradient(90deg, var(--a), var(--b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   a p { margin: 0 auto; max-width: 25em; font-size: 16px; line-height: 1.4; color: #b4c2da; }
   #hint { margin: 0; font-size: 15px; color: #8494b0; text-align: center; }
+  @media (max-width: 680px) { main { flex-wrap: wrap; } }
   @media (prefers-reduced-motion: reduce) { a { transition: none; } }
 </style>
 </head>
