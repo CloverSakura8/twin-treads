@@ -1,4 +1,4 @@
-> **Note:** this describes the original 20-level game. The campaign expansion (50 levels, boss variants on 30/40/50, new terrain and enemies, co-op rescue instead of automatic revival, team base upgrades, more personal upgrades, a 5-life cap, Supply Drop, and the controls screen) is summarised in `README.md`; every new number lives in `src/config.js`.
+> **Note:** this describes the original 20-level game. Nearly everything has changed since: 50 levels, an enemy base with tanks that defend it, contested boxes, remote bombs, cash and research, the workshop, combos, twists and more. `TWIN_TREADS.md` describes the game as it is now, and every number lives in `src/twin-treads/config.js`.
 
 # Twin Treads — Game Summary
 
