@@ -12,7 +12,7 @@ Your base is in the middle of the map and the enemy has several round the edges:
 
 ### Exploring
 
-The map starts dark and fills in as you drive. The small map in the corner shows what you've found, and pausing shows a bigger one. Arrows at the edge of the screen point to things worth knowing about. With two players, you share one screen while you're close together, and it splits in two when you drive apart.
+The map starts dark and fills in as you drive. The small map in the corner shows what you've found, and pausing shows a bigger one. Arrows at the edge of the screen point to things worth knowing about. With two players, you share one screen while you're close together. As you drive apart it zooms out a little, then splits along a line between you, so each half is always on the side you're really on.
 
 - **Captured tanks**: park next to one for a moment to free it. It fights for you for the rest of the level.
 - **Neutral turrets**: sit next to one to take it. Enemies can take it back, and so can you.

@@ -300,9 +300,9 @@ function drawAirBomb(b) {
 let darkCv = null;
 function drawNight(v) {
   const S = 0.5;
-  if (!darkCv) { darkCv = document.createElement('canvas'); darkCv.width = VW * S; darkCv.height = VH * S; }
+  if (!darkCv) { darkCv = document.createElement('canvas'); darkCv.width = Math.ceil(VW / VIEW.out * S) + 2; darkCv.height = Math.ceil(VH / VIEW.out * S) + 2; }
   const d = darkCv.getContext('2d');
-  d.setTransform(S, 0, 0, S, 0, 0); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, VW, VH); d.fillStyle = 'rgba(2,4,12,0.93)'; d.fillRect(0, 0, v.w, v.h);
+  d.setTransform(S, 0, 0, S, 0, 0); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, v.w + 4, v.h + 4); d.fillStyle = 'rgba(2,4,12,0.93)'; d.fillRect(0, 0, v.w, v.h);
   d.globalCompositeOperation = 'destination-out'; d.translate(-v.x, -v.y);
   const lamp = (x, y, r, a) => { if (x + r < v.x || y + r < v.y || x - r > v.x + v.w || y - r > v.y + v.h) return; const g = d.createRadialGradient(x, y, r * 0.25, x, y, r); g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.beginPath(); d.arc(x, y, r, 0, 6.3); d.fill(); };
   const beam = (t, len, a) => { const an = (t.dir - 1) * Math.PI / 2, g = d.createRadialGradient(t.rx, t.ry, 8, t.rx, t.ry, len); g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.beginPath(); d.moveTo(t.rx, t.ry); d.arc(t.rx, t.ry, len, an - 0.42, an + 0.42); d.closePath(); d.fill(); };
@@ -429,10 +429,14 @@ function drawGate(g) {
   for (let i = 0; i < 3; i++) { ctx.rotate(time * (0.9 - i * 0.25)); ctx.strokeStyle = ['#9d7bff', '#c6b4ff', '#ffffff'][i]; ctx.globalAlpha = 0.85 - i * 0.15; ctx.lineWidth = 3 - i * 0.7; ctx.beginPath(); for (let k = 0; k < 3; k++) { const a = k * 2.094; ctx.moveTo(Math.cos(a) * (17 - i * 5), Math.sin(a) * (17 - i * 5)); ctx.arc(0, 0, 17 - i * 5, a, a + 1.5); } ctx.stroke(); }
   ctx.restore(); txt(g.home ? 'WARP TO THE FRONT' : 'WARP HOME', g.x, g.y + 27, 8.5, '#c6b4ff', 'center', 800);
 }
-const inView = (v, x, y, pad) => x > v.x - pad && y > v.y - pad && x < v.x + v.w + pad && y < v.y + v.h + pad;
 // The dark over what you haven't explored: one pixel per tile, stretched so its edge is soft
 let fogCv = null, fogAt = -1;
+function allSeen(v) {      // nothing dark in view, or right beside it
+  for (let r = clampR(cell(v.y) - 1), r1 = clampR(cell(v.y + v.h) + 1); r <= r1; r++) for (let c = clampC(cell(v.x) - 1), c1 = clampC(cell(v.x + v.w) + 1); c <= c1; c++) if (!seen[r * COLS + c]) return false;
+  return true;
+}
 function drawFog(v) {
+  if (allSeen(v)) return;
   if (!fogCv) fogCv = document.createElement('canvas');
   if (fogCv.width !== COLS || fogCv.height !== ROWS || fogAt !== seenCount) {
     if (fogCv.width !== COLS || fogCv.height !== ROWS) { fogCv.width = COLS; fogCv.height = ROWS; }
@@ -445,10 +449,13 @@ function drawFog(v) {
 // Draws the part of the world that view v shows. The canvas is already shifted, so everything uses world positions.
 function drawWorld(v) {
   const c0 = clampC(cell(v.x)), c1 = clampC(cell(v.x + v.w)), r0 = clampR(cell(v.y)), r1 = clampR(cell(v.y + v.h)), see = (o, pad) => inView(v, o.x, o.y, pad === undefined ? 40 : pad);
+  // tiles that are completely on the other side of a split aren't drawn
+  const cut = v.cut, cx = cut && cut[0] * v.z, cy = cut && cut[1] * v.z, c = cut && cut[2] - v.cam.x * cx - v.cam.y * cy, off = (a, b) => cut && mid(a) * cx + mid(b) * cy + c < -26;
   ctx.fillStyle = '#101a2c'; ctx.fillRect(v.x, v.y, v.w, v.h);
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+    if (off(c, r)) continue;
     const i = r * COLS + c, g = grid[r][c];
-    if (road[i] && g === EMPTY) { ctx.fillStyle = '#1c2940'; ctx.fillRect(c * T, r * T, T, T); if (seed(c, r, 5) > 0.72) { ctx.fillStyle = 'rgba(255,255,255,0.035)'; ctx.fillRect(c * T + 6, r * T + 12, 18, 6); } }
+    if (road[i] && g === EMPTY) { ctx.fillStyle = '#1c2940'; ctx.fillRect(c * T, r * T, T + 0.6, T + 0.6); if (seed(c, r, 5) > 0.72) { ctx.fillStyle = 'rgba(255,255,255,0.035)'; ctx.fillRect(c * T + 6, r * T + 12, 18, 6); } }
     else if (c && r) { ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(c * T - 1, r * T - 1, 2, 2); }
   }
   for (const b of bases) if (see(b, 220)) { ctx.fillStyle = b.dead ? 'rgba(255,255,255,0.03)' : 'rgba(255,80,70,0.09)'; ctx.fillRect(b.x - 5.5 * T, b.y - 4.5 * T, 11 * T, 9 * T); }
@@ -456,7 +463,7 @@ function drawWorld(v) {
   for (const s of scars) if (see(s, 60)) { ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = s.a + i * 0.628, q = s.r * (i % 2 ? 0.72 : 1.1); ctx.lineTo(s.x + Math.cos(a) * q, s.y + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); }
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
     const t = grid[r][c];
-    if (!t || !seen[r * COLS + c]) continue;
+    if (!t || !seen[r * COLS + c] || off(c, r)) continue;
     if (t === WATER) drawWater(c, r); else if (t === WALL) { const st = isRing(c, r) ? steelUs : isFoeRing(c, r) ? steelThem : 0; if (st > 0 && (st > 2.5 || Math.floor(st * 6) % 2)) drawBlock(c, r); else drawWall(c, r, wallHp[r][c]); } else if (t === BLOCK) drawBlock(c, r);
     else if (t === MUD) drawMud(c, r); else if (t === ICE) drawIce(c, r); else if (t === RUBBLE) drawRubble(c, r); else if (t === SANDBAG) drawSandbag(c, r);
   }
@@ -512,7 +519,7 @@ function drawWorld(v) {
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.ux === undefined ? b.dir * Math.PI / 2 : Math.atan2(b.uy, b.ux) + Math.PI / 2);
     ctx.shadowColor = col; ctx.shadowBlur = 8; ctx.fillStyle = col; rr(-2.2 * s, -5 * s, 4.4 * s, 10 * s, 2.2 * s); ctx.fill(); ctx.restore();
   }
-  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (grid[r][c] === CANOPY && seen[r * COLS + c]) drawCanopy(c, r);
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (grid[r][c] === CANOPY && seen[r * COLS + c] && !off(c, r)) drawCanopy(c, r);
   for (const k of rockets) {
     if (!see(k, 80)) continue;
     ctx.lineCap = 'round'; k.trail.forEach(([x, y], i) => { const [x1, y1] = k.trail[i + 1] || [k.x, k.y]; ctx.strokeStyle = 'rgba(255,' + (120 + i * 12) + ',70,' + (i + 1) / 11 + ')'; ctx.lineWidth = 1 + i * 0.55; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x1, y1); ctx.stroke(); });
@@ -538,11 +545,24 @@ function drawWorld(v) {
   for (const s of strikes) drawPlane(s);
 }
 // every view, then what sits on top of the whole play area
+let halfCv = null;
+function drawView(v) { ctx.save(); ctx.scale(v.z, v.z); ctx.translate(-v.cam.x, -v.cam.y); ctx.beginPath(); ctx.rect(v.x, v.y, v.w, v.h); ctx.clip(); drawWorld(v); ctx.restore(); }
 function drawField() {
-  for (const v of viewList) {
-    ctx.save(); ctx.beginPath(); ctx.rect(v.sx, v.sy, v.w, v.h); ctx.clip();
-    ctx.translate(v.sx - v.x, v.sy - v.y); drawWorld(v); ctx.restore();
-    drawArrows(v);
+  if (!split) drawView(viewList[0]);
+  else {
+    // Drawing everything through a slanted edge is slow. So: draw one half and keep a copy, draw the other over it,
+    // then put the copy back in one go, cut along the line
+    const [a, b] = viewList;
+    if (!halfCv) halfCv = document.createElement('canvas');
+    if (halfCv.width !== cv.width || halfCv.height !== cv.height) { halfCv.width = cv.width; halfCv.height = cv.height; }
+    drawView(b); const h = halfCv.getContext('2d'); h.globalCompositeOperation = 'copy'; h.drawImage(cv, 0, 0);
+    drawView(a);
+    ctx.save(); ctx.beginPath(); b.poly.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); ctx.clip(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(halfCv, 0, 0); ctx.restore();
   }
-  if (split) { ctx.fillStyle = '#5b6f96'; ctx.fillRect(VW / 2 - 2, 0, 4, VH); }
+  // the line between two halves, in the players' colours. It fades in as the halves start to differ
+  if (split) {
+    const [nx, ny, c] = viewList[0].cut, x = -c * nx, y = -c * ny, line = (off, w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x + nx * off - ny * 2000, y + ny * off + nx * 2000); ctx.lineTo(x + nx * off + ny * 2000, y + ny * off - nx * 2000); ctx.stroke(); };
+    ctx.globalAlpha = Math.min(1, viewList.gap / 50); line(0, 9, '#070b14'); line(2, 2, PCOL[viewList[0].who.idx].col); line(-2, 2, PCOL[viewList[1].who.idx].col); ctx.globalAlpha = 1;
+  }
+  for (const v of viewList) drawArrows(v);
 }

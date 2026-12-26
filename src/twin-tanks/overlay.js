@@ -2,18 +2,20 @@
 // banners and the full-screen flash.
 'use strict';
 
-// arrows at the edge of a view for what's worth knowing about: boxes, supply trucks, enemy bases you've found, tanks at your core, your partner
+// arrows at the edge of a view for what's worth knowing about: boxes, supply trucks, enemy bases you've found, tanks at your core
 function drawArrows(v) {
   if (state !== 'playing') return;
-  const me = v.who ? { x: v.who.rx, y: v.who.ry } : { x: v.x + v.w / 2, y: v.y + v.h / 2 };
+  const me = { x: v.cam.x + v.at[0] / v.z, y: v.cam.y + v.at[1] / v.z }, m = mapBox();
   const arrow = (o, col, name, size) => {
     if (inView(v, o.x, o.y, -10)) return;
-    const pad = 24, cx = v.x + v.w / 2, cy = v.y + v.h / 2, dx = o.x - cx, dy = o.y - cy, k = Math.min((v.w / 2 - pad) / Math.abs(dx || 1e-6), (v.h / 2 - pad) / Math.abs(dy || 1e-6));
-    const s = size || 1, a = Math.atan2(dy, dx), m = mapBox(); let x = v.sx + v.w / 2 + dx * k, y = v.sy + v.h / 2 + dy * k;
+    // from the player's tank (or the middle, when the view is shared), towards the thing, until it meets the edge of the view
+    const s = size || 1, dx = o.x - me.x, dy = o.y - me.y, a = Math.atan2(dy, dx), ux = Math.cos(a), uy = Math.sin(a); let k = 1e9;
+    for (const [nx, ny, c] of v.sides) { const to = nx * ux + ny * uy; if (to < 0) k = Math.min(k, Math.max(0, (nx * v.at[0] + ny * v.at[1] + c - 26) / -to)); }
+    const x = v.at[0] + ux * k; let y = v.at[1] + uy * k;
     if (x > m.x - 20 && x < m.x + m.w + 20 && y > m.y - 34) y = m.y - 34;      // keep clear of the map
     ctx.save(); ctx.translate(x, y); ctx.fillStyle = 'rgba(7,11,20,0.75)'; ctx.beginPath(); ctx.arc(0, 0, 13 * s, 0, 6.3); ctx.fill();
     ctx.rotate(a); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(10 * s, 0); ctx.lineTo(-5 * s, -7 * s); ctx.lineTo(-2 * s, 0); ctx.lineTo(-5 * s, 7 * s); ctx.closePath(); ctx.fill(); ctx.restore();
-    const tx = Math.max(v.sx + 40, Math.min(v.sx + v.w - 40, x)), ty = y < v.sy + 40 ? y + 20 : y - 19;
+    const tx = Math.max(40, Math.min(VW - 40, x)), ty = y < 40 ? y + 20 : y - 19;
     txt(name + ' ' + Math.round(Math.hypot(o.x - me.x, o.y - me.y) / T), tx, ty, 8.5, col, 'center', 800);
   };
   const b = nearestBase(me.x, me.y, 1e9, q => q.found); if (b) arrow(b, '#ff8a7a', 'BASE', 0.85);
@@ -21,8 +23,7 @@ function drawArrows(v) {
   for (const e of enemies) if (e.truck && !e.dead) arrow(e, '#ffd84d', 'TRUCK', 0.9);
   if (boss && !boss.dead) arrow(boss, '#ff5a7a', 'JUGGERNAUT', 1.1);
   if (coreCall > 5) arrow(corePos(), '#ff3b3b', 'HOME', 1.15 + 0.15 * Math.sin(time * 12));
-  for (const p of players) if (p && p.frozen && p.mark && p.mark.live && !split) arrow(p.mark, '#9fe8ff', 'RESCUE P' + (p.idx + 1), 1.1);
-  const q = v.who && players[1 - v.who.idx]; if (q && split) arrow(q.frozen && q.mark ? q.mark : { x: q.rx, y: q.ry }, PCOL[q.idx].col, 'P' + (q.idx + 1), 0.85);
+  for (const p of players) if (p && p.frozen && p.mark && p.mark.live && !(v.who === p)) arrow(p.mark, '#9fe8ff', 'RESCUE P' + (p.idx + 1), 1.1);
 }
 
 // ---- the map ----
@@ -42,14 +43,16 @@ function paintMap() {
   }
   d.putImageData(im, 0, 0);
 }
-// bottom right normally; between the two halves when the screen is split
-function mapBox() { const w = 150, h = w * ROWS / COLS; return { x: split ? (VW - w) / 2 : VW - w - 12, y: VH - h - 12, w, h }; }
-function drawMap(x, y, w, big) {
+// always in the bottom right corner. It goes see-through while a tank is underneath it
+function mapBox() { const w = 150, h = w * ROWS / COLS; return { x: VW - w - 12, y: VH - h - 12, w, h }; }
+function underMap() { const m = mapBox(); return friends().some(p => viewList.some(v => { if (depthIn(v, p.rx, p.ry) < 0) return false; const [x, y] = toScreen(v, p.rx, p.ry); return x > m.x - 22 && y > m.y - 22; })); }
+function drawMap(x, y, w, big, see) {
   paintMap();
+  const A = see || 1; ctx.globalAlpha = A;
   const k = w / COLS, h = ROWS * k, at = o => [x + o.x / T * k, y + o.y / T * k], blip = (o, col, r) => { const [a, b] = at(o); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(a, b, r * (big ? 1.7 : 1), 0, 6.3); ctx.fill(); };
   ctx.fillStyle = 'rgba(7,11,20,0.85)'; rr(x - 4, y - 4, w + 8, h + 8, 6); ctx.fill(); ctx.strokeStyle = '#33456a'; ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.94; ctx.drawImage(mapCv, x, y, w, h); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true;
-  for (const v of viewList) { ctx.strokeStyle = v.who && split ? PCOL[v.who.idx].col : 'rgba(255,255,255,0.45)'; ctx.globalAlpha = 0.6; ctx.lineWidth = 1; ctx.strokeRect(x + v.x / T * k, y + v.y / T * k, v.w / T * k, v.h / T * k); ctx.globalAlpha = 1; }
+  ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.94 * A; ctx.drawImage(mapCv, x, y, w, h); ctx.globalAlpha = A; ctx.imageSmoothingEnabled = true;
+  for (const v of viewList) { ctx.strokeStyle = v.who && split ? PCOL[v.who.idx].col : 'rgba(255,255,255,0.45)'; ctx.globalAlpha = 0.6 * A; ctx.lineWidth = 1; ctx.beginPath(); for (const [px, py] of v.poly) ctx.lineTo(x + (v.cam.x + px / v.z) / T * k, y + (v.cam.y + py / v.z) / T * k); ctx.closePath(); ctx.stroke(); ctx.globalAlpha = A; }
   for (const u of powerups) if (known(u)) blip(u, PU[u.type].col, 1.3);
   for (const u of captives) if (known(u)) blip(u, PCOL[2].lite, 2.1);
   for (const t of towers) if (t.kind === 'post' && known(t)) blip(t, t.col, 1.9);
@@ -60,6 +63,7 @@ function drawMap(x, y, w, big) {
   const [cx, cy] = at(corePos()), cr = big ? 6 : 3.6; ctx.fillStyle = coreCall > 5 && Math.floor(time * 6) % 2 ? '#ff3b3b' : '#6dffb0'; ctx.save(); ctx.translate(cx, cy); hex(cr); ctx.fill(); ctx.restore();
   for (const p of friends()) blip({ x: p.rx, y: p.ry }, PCOL[p.idx].col, p.ai ? 1.9 : 2.5);
   for (const p of players) if (p && p.frozen && p.mark) blip(p.mark, '#9fe8ff', 2.5);
+  ctx.globalAlpha = 1;
   return h;
 }
 
@@ -67,8 +71,8 @@ function drawOverlay() {
   if (flash) { ctx.globalAlpha = Math.min(0.4, flash.t * 2); ctx.fillStyle = flash.col; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
   if (state !== 'gameover' && state !== 'upgrade') {
     const { x, y, w } = mapBox();
-    drawMap(x, y, w);
-    if (allies.length && state === 'playing') txt('AI: ' + ORDERS[aiOrder].name, split ? VW / 2 : VW - 12, y - 13, 9, PCOL[2].lite, split ? 'center' : 'right', 800);
+    drawMap(x, y, w, false, underMap() ? 0.35 : 1);
+    if (allies.length && state === 'playing') txt('AI: ' + ORDERS[aiOrder].name, VW - 12, y - 13, 9, PCOL[2].lite, 'right', 800);
   }
   if (combo.n >= 2 && state === 'playing') {      // the combo meter, tucked into the bottom left corner
     txt('x' + comboPay().toFixed(2).replace(/0$/, ''), 14, VH - 34, 24, '#ff9de0', 'left', 800); txt(combo.n + ' in a row', 16, VH - 15, 10, '#ffd0ee', 'left', 700);

@@ -31,9 +31,9 @@ function drawHUD() {
     if (p.giant > 0) tags.unshift(['GIANT ' + Math.ceil(p.giant), BOXES.giant.col]);
     if (rushUs > 0 && !p.frozen) tags.unshift(['FAST ' + Math.ceil(rushUs), BOXES.rush.col]);
     if (p.ice > 0) { tags.length = 0; tags.push(['FROZEN: MASH FIRE', '#9fe8ff']); }
+    const lost = slots[i] && !srcLive(slots[i]); if (lost) { tags.length = 0; tags.push(['controller lost: press a button', '#ff6b6b']); }
     let tx = x + s * 56;
     for (const [label, col] of tags) { txt(label, tx, 29, 9, col, al, 800); tx += s * (ctx.measureText(label).width + 8); }
-    if (slots[i] && !srcLive(slots[i])) txt('controller lost: press a button', x + s * 56, 29, 9, '#ff6b6b', al, 700);
     // the special kit in hand, its charges, and how many other kits there are to switch to
     const k = p.kitSel;
     if (k && p.up[k] > 0) {
