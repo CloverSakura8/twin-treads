@@ -181,7 +181,7 @@ function drawGameOver() {
   for (const p of players) if (p) { total += p.score; txt('PLAYER ' + (p.idx + 1) + '    ' + p.score, MW / 2, y, 16, PCOL[p.idx].col, 'center', 800); y += 28; }
   txt('TEAM  ' + total + (total >= best && total > 0 ? '   NEW BEST' : '   ·   best ' + best), MW / 2, y + 8, 14, '#ffffff', 'center', 800);
   if (combo.best > 2) txt('BEST COMBO  ' + combo.best + ' in a row', MW / 2, y + 30, 11, '#ff9de0', 'center', 700);
-  if (!won && thisRun && saved) txt('You can try level ' + saved.level + ' again, with everything you\'ve bought', MW / 2, y + 84, 12, '#6dffb0', 'center', 700);
+  if (!won && thisRun && saved) txt('You can try level ' + saved.level + ' again, with everything you\'ve bought' + (eased ? '. The enemy will have ' + (eased > 1 ? 'two fewer upgrades' : 'one upgrade less') : ''), MW / 2, y + 84, 12, '#6dffb0', 'center', 700);
   if (overT > 1.5 && Math.floor(time * 2) % 2) txt('PRESS FIRE TO CONTINUE', MW / 2, y + 60, 15, '#ffffff', 'center', 800);
 }
 function render() {

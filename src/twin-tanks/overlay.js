@@ -21,6 +21,8 @@ function drawArrows(v) {
   const b = nearestBase(me.x, me.y, 1e9, q => q.found); if (b) arrow(b, '#ff8a7a', 'BASE', 0.85);
   for (const o of boxes) arrow(o, BOXES[o.kind].col, BOXES[o.kind].name, 1 + 0.12 * Math.sin(time * 8));
   for (const e of enemies) if (e.truck && !e.dead) arrow(e, '#ffd84d', 'TRUCK', 0.9);
+  for (const q of squads) if (q.lead && !q.lead.dead) arrow(q.lead, '#ffb07a', 'RAID', 0.85);
+  if (ace && !ace.dead) arrow(ace, ace.ace.col, ace.ace.name, 1.05);
   if (boss && !boss.dead) arrow(boss, '#ff5a7a', 'JUGGERNAUT', 1.1);
   if (coreCall > 5) arrow(corePos(), '#ff3b3b', 'HOME', 1.15 + 0.15 * Math.sin(time * 12));
   for (const p of players) if (p && p.frozen && p.mark && p.mark.live && !(v.who === p)) arrow(p.mark, '#9fe8ff', 'RESCUE P' + (p.idx + 1), 1.1);
@@ -57,7 +59,8 @@ function drawMap(x, y, w, big, see) {
   for (const u of captives) if (known(u)) blip(u, PCOL[2].lite, 2.1);
   for (const t of towers) if (t.kind === 'post' && known(t)) blip(t, t.col, 1.9);
   for (const g of gates) blip(g, '#9d7bff', 2.4);
-  for (const e of enemies) if (e.truck || e.boss || e.raiding || known(e)) { const on = Math.floor(time * 5) % 2; blip(e, e.truck ? (on ? '#ffd84d' : '#ffffff') : e.raiding && on ? '#ffffff' : '#ff6b5a', e.boss ? 3.4 : e.truck ? 2.4 : e.raiding ? 2.1 : 1.4); }
+  for (const e of enemies) if (!e.ace && (e.truck || e.boss || e.raiding || known(e))) { const on = Math.floor(time * 5) % 2; blip(e, e.truck ? (on ? '#ffd84d' : '#ffffff') : e.raiding && on ? '#ffffff' : '#ff6b5a', e.boss ? 3.4 : e.truck ? 2.4 : e.raiding ? 2.1 : 1.4); }
+  if (ace && !ace.dead) { const [a, c] = at(ace); ctx.fillStyle = Math.floor(time * 4) % 2 ? '#ffffff' : ace.ace.col; star(a, c, big ? 9 : 6); }
   for (const b of bases) if (b.found && !b.dead) { const [a, c] = at(b), r = big ? 7 : 4; ctx.fillStyle = b.alarmT > 0 && Math.floor(time * 6) % 2 ? '#ffffff' : '#ff3f36'; ctx.fillRect(a - r / 2, c - r / 2, r, r); }
   for (const b of boxes) blip(b, Math.floor(time * 5) % 2 ? BOXES[b.kind].col : '#ffffff', 2.4);
   const [cx, cy] = at(corePos()), cr = big ? 6 : 3.6; ctx.fillStyle = coreCall > 5 && Math.floor(time * 6) % 2 ? '#ff3b3b' : '#6dffb0'; ctx.save(); ctx.translate(cx, cy); hex(cr); ctx.fill(); ctx.restore();

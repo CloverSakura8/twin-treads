@@ -21,7 +21,7 @@ function spawnPlayer(p, x, y) {
 }
 
 function killPlayer(p) {
-  p.dead = true; p.lives--; p.respawn = TANK.respawn; p.ice = 0; p.giant = 0; scorch(p.x, p.y, 15); freezeFrame(0.09); p.rapid = p.pierce = 0; p.slide = 0;
+  p.dead = true; tankLost = true; p.lives--; p.respawn = TANK.respawn; p.ice = 0; p.giant = 0; scorch(p.x, p.y, 15); freezeFrame(0.09); p.rapid = p.pierce = 0; p.slide = 0;
   burst(p.x, p.y, PCOL[p.idx].col, 26, 190, 0.7); ring(p.x, p.y, '#ffffff', 40);
   sfx.boom(); shake = Math.max(shake, 8); rumble(p, 1, 350);
   // out of lives with a partner in the game: frozen until the partner rescues them on a later level

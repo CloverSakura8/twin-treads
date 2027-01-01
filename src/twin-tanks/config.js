@@ -26,6 +26,7 @@ const ETYPES = {
   repair:     { speed: 48, hp: 2, bs: 190, fd: 1.0, fr: 0.9, score: 350, col: '#e4ebf5', dark: '#4f6f86', lite: '#5cf29a', cap: 3 },    // like grunt
   interceptor:{ speed: 95, hp: 1, bs: 210, fd: 1.1, fr: 0.7, score: 200, col: '#ff5f5f', dark: '#8f1f2a', lite: '#ffd0d0' }, // like scout
   truck:  { speed: 58, hp: 4, bs: 190, fd: 1.0, fr: 0.9, score: 500, col: '#ffd84d', dark: '#7a5a12', lite: '#fff3c4' },   // supply truck: carries upgrades between bases, never shoots
+  ace:    { speed: 74, hp: 1, bs: 270, fd: 0.55, fr: 1.8, score: 0, col: '#ff5c9a', dark: '#7d1444', lite: '#ffc4dc' },          // health and weapons: ACE and ACES
   boss:   { speed: 34, hp: 100, bs: 240, fd: 1.7, fr: 0, score: 5000, col: '#d63c5e', dark: '#5e1226', lite: '#ffc0cc' },
 };
 
@@ -33,7 +34,31 @@ const ETYPES = {
 const MAX_LEVEL = 50;
 // Raids: every so often a group sets off for your core together, with a warning. In between, you're free to explore.
 // first: when, in seconds. gap: time between raids. size: how many tanks
-const RAID = { first: n => Math.max(18, 38 - n), gap: n => Math.max(26, 50 - n * 0.6), size: (n, np) => Math.min(12, 1 + Math.floor(n / 3) + (np > 1 ? 1 : 0)) };
+const RAID = { first: n => Math.max(18, 38 - n), gap: n => Math.max(24, 51 - n * 1.1), size: (n, np) => Math.min(12, 1 + Math.floor(n / 3) + (np > 1 ? 1 : 0)) };
+// Squads (squads.js): raids from level `from` on. repair, siege, guardian: the first level with one of those in the squad.
+// twoDuo, twoSolo: when every other raid becomes two squads from different sides, each `share` of the usual size.
+// fight: tiles from the leader at which they turn on you. storm: how far from your core they break ranks. place: tiles kept behind the leader.
+// tough: how much more health the tank in front has (and a shield, from level `shield` on). react, fire: a squad aims and reloads quicker than lone tanks
+const SQUAD = { from: 3, repair: 5, siege: 8, guardian: 13, sieges: n => (n < 8 ? 0 : n < 22 ? 1 : 2), twoDuo: 12, twoSolo: 20, share: 0.65, fight: 7, storm: 10, formFor: 12, hurry: 1.25, tough: n => 1 + 0.6 * ramp(n, 3, 12), react: n => 1 - 0.4 * ramp(n, 3, 12), fire: n => 1 - 0.2 * ramp(n, 3, 12), shield: 7, place: { line: 1, mend: 1.6, back: 3.2, lead: 0 } };
+// Enemy aces (aces.js). One per level from `from` on, apart from boss levels. first: seconds in (`again` if it got away last time).
+// second, third: levels at which they bring another weapon. better: levels at which the weapons go up a rank
+const ACE = {
+  from: 6, first: 20, again: 12, second: 12, third: 25, better: [18, 34], cash: 1500, cashPer: 350, rp: 2, stand: 1.1,
+  hp: (n, duo) => Math.round((14 + n * 2.6 + n * n * 0.22) * (duo ? 1.45 : 1)),
+  react: n => 0.55 - 0.41 * ramp(n, 5, 18), dodge: n => 0.15 + 0.6 * ramp(n, 5, 22), fire: n => 1.7 - 0.7 * ramp(n, 5, 14),      // the first ones aim and reload slowly
+  rocket: { n: [1, 2, 3], gap: 3.5, range: 10, turn: 2.3, commit: 64, speed: 215, life: 3.4 },      // commit: this close (px), it stops turning and flies straight on
+  wave: { r: [92, 104, 116], warn: 0.95, gap: 6.5 },
+  names: { rockets: 'homing rockets', spread: 'a spread shot', nova: 'a shockwave' },
+};
+// they take turns. tough, quick: health and speed next to other aces
+const ACES = [
+  { name: 'ROCKET ROSIE',   arms: ['rockets', 'spread', 'nova'], tough: 0.95, quick: 1,    col: '#ff5c9a', dark: '#7d1444', lite: '#ffc4dc' },
+  { name: 'THE HORNET',     arms: ['spread', 'rockets', 'nova'], tough: 0.8,  quick: 1.2,  col: '#ffcf33', dark: '#5c4300', lite: '#fff2b8' },
+  { name: 'BASHER BETTY',   arms: ['nova', 'spread', 'rockets'], tough: 1.25, quick: 0.95, col: '#b07bff', dark: '#43208a', lite: '#e5d4ff' },
+  { name: 'BARON BOOM',     arms: ['rockets', 'nova', 'spread'], tough: 1.1,  quick: 0.95, col: '#ff8a3c', dark: '#7a3000', lite: '#ffd9bd' },
+  { name: 'DOCTOR SCATTER', arms: ['spread', 'nova', 'rockets'], tough: 1,    quick: 1.05, col: '#3fd6c6', dark: '#0d5a55', lite: '#c9fff8' },
+  { name: 'COLONEL CLANK',  arms: ['nova', 'rockets', 'spread'], tough: 1.35, quick: 0.9,  col: '#9fb4d8', dark: '#33456a', lite: '#eef4ff' },
+];
 // Boss levels. Each variant scales the original Juggernaut by its own numbers only (they never stack).
 // hp: health multiplier, speed: movement multiplier, fire: multiplier on the time between volleys.
 const BOSSES = {
@@ -65,7 +90,15 @@ const FOE_TECH = {
   engine: { name: 'BETTER ENGINES', note: 'they drive faster', speed: k => Math.min(1.55, 1 + k * 0.055) },
   guns:   { name: 'BIGGER GUNS', note: 'faster shells that hit harder', shell: k => Math.min(1.65, 1 + k * 0.065), punch: k => 1 + (k >= 3) + (k >= 5) + (k >= 7) },   // punch: hits of your armour one shell knocks off
   shield: { name: 'SHIELD GENERATORS', note: 'more of them arrive powered up' },
+  // only ever bought with the extra upgrade an easy win gives them (PACE)
+  factory: { name: 'BIGGER FACTORIES', note: 'more tanks out at once', extra: true, field: k => k, gap: k => 1 / (1 + k * 0.1) },
+  lookout: { name: 'BETTER LOOKOUTS', note: 'they see further and shoot sooner', extra: true, sight: k => 1 + k * 0.07, react: k => 1 / (1 + k * 0.12) },
 };
+// Keeping pace: win a level from `from` on without losing a tank or taking a hit on your core, and they buy one more
+// upgrade than usual. Never armour, so they get cleverer and quicker rather than slower to kill. Each has a limit.
+// Lose the game and they give back the last `back` of them.
+const ramp = (n, a, b) => Math.max(0, Math.min(1, (n - a) / (b - a)));      // 0 up to level a, 1 from level b on
+const PACE = { from: 3, back: 2, most: { loader: 13, engine: 10, guns: 10, shield: 13, factory: 6, lookout: 5 }, field: 34 };
 // Expansion enemies' share of regular spawns: `intro` on level `from`, then +`step` a level up to `max`.
 // All four together stay under 35%; the rest use the original mix.
 const NEW_FOES = {
@@ -74,7 +107,8 @@ const NEW_FOES = {
   repair:      { from: 7,  intro: 0.06, step: 0.001, max: 0.08 },
   interceptor: { from: 27, intro: 0.05, step: 0.004, max: 0.09 },
 };
-const REPAIR_TANK = { every: 5, range: 64 };             // heals 1 HP every 5 s, within two tiles
+const SIEGE_REACH = 11;                                 // tiles from which a Siege Tank can shell your core (7 for the rest)
+const REPAIR_TANK = { every: 5, raid: 2.5, heal: 0.12, range: 64 };      // seconds between repairs (raid: with a squad), how much of the tank's health each one gives back (at least 1 HP), and how close it has to be
 
 // ---- terrain ----
 // from: first level it appears on. w: weight among new-terrain pieces.

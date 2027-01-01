@@ -61,7 +61,7 @@ Press `C` (or Select / Back / View on a controller) in the lobby, or choose Cont
 
 The game saves by itself every time you reach the workshop, and after everything you buy. Next time, join as usual and choose **Continue**, and you're back in the workshop before the level you'd reached. If you leave in the middle of a level, you start that level again.
 
-- If you lose, the save stays. You can have another go at that level, with a full core and at least three tanks each.
+- If you lose, the save stays. You can have another go at that level, with a full core and at least three tanks each, and the enemy gives back up to two of its extra upgrades.
 - **New game** leaves your save alone until the new run has cleared level 1.
 - If only one of you carries on, the other's tank is kept, and they get it back when they join. The first to press a button is Player 1.
 - There's one save for each game. It lives in the browser, so another computer has its own, and clearing the browser's data for the site deletes it.
@@ -74,11 +74,25 @@ Everyone has a bomb from the start. Press the bomb button to put it down, drive 
 
 - Each base is a walled yard with gates, turrets, some loot and a headquarters in the middle. Destroy the headquarters and that base stops building tanks. Each has a limited number of tanks to build.
 - Every tank has a job. **Guards** protect their base, with more joining in when you come close. **Hunters** come after you. **Patrols** tour the map and give chase when they see you. **Collectors** fetch pickups and boxes. **Repair Tanks** heal others and rebuild their base's walls and turrets.
-- **Raids** set off for your core every so often, with a warning first. Raiders flash on the map, and come at you from different sides. In between, you're free to explore.
+- **Raids** set off for your core every so often, with a warning that says which direction they're coming from. Raiders flash on the map. In between, you're free to explore.
+- From level 3, raids come as **squads**. They form up outside their base, then march behind their toughest tank, which has extra health and, from level 7, a shield. A Repair Tank (from level 5) heals them on the way, and a Siege Tank (from level 8) hangs back and shells your core from further off than the rest. If you get close, some of them turn on you. From level 12 with two players (20 on your own), every other raid is two squads at once from different sides.
 - **They upgrade too.** Supply trucks drive from base to base, and each one that arrives makes that base's tanks tougher, faster and quicker to fire (count the chevrons). Collectors who get home with your cash or research do the same. Stop a truck and its cash and research are yours. The enemy also buys one upgrade after every level, and the workshop shows you which.
+- **They keep pace with you.** From level 3, if you win a level without losing a tank or taking a hit on your core, they buy two upgrades instead of one. The extra one is never armour: it makes them quicker, sharper or more numerous, not slower to kill. If you lose the game, they give back the last two extras, so your next try at that level is a bit easier.
 - They find real routes, and shoot when something is in their sights. Tanks under trees are hard to spot. Early levels are slower and make more mistakes; later ones dodge shells and back away from bombs.
 - Your base starts with two free gun towers, theirs with one turret each, then two from level 6, three from 16 and four from 28.
 - After a hit, your core can't be hurt again for a few seconds, so there's time to get home.
+
+### Aces
+
+From level 6, every level except boss levels has one named rival with some of your own weapons. An ace drives in about 20 seconds after the start and comes straight for the nearest player. It has a name, a health bar and a star on the map. Aces start with one weapon, get a second from level 12 and a third from level 25.
+
+| Weapon | How to deal with it |
+|---|---|
+| Homing rockets | They fly straight on once they're close, so swerve sideways. You can also shoot them down |
+| Spread shot | Don't stand in line with it. Keep moving |
+| Shockwave | A ring shows how far it will reach, and it can't move or shoot while it builds up. Get out, or use the time to hit it |
+
+Beating one pays cash and two research, and drops three pickups. If you win the level first, it gets away and comes back on the next one.
 
 ### Boxes
 
@@ -174,6 +188,8 @@ No build step and no dependencies. Open `twin-tanks.html` in Chrome and play. It
 | `players.js` | Player tanks, freezing and rescuing |
 | `enemies.js` | Enemy tanks, pickup drops, which types spawn each level |
 | `foeai.js` | How enemies think: jobs, raids, routes, aiming, dodging |
+| `squads.js` | Raids that form up, march and fight as a team |
+| `aces.js` | The named rivals: when they come, how they fight, what they pay |
 | `bonuses.js` | Enemies taking pickups, powered-up arrivals, what they drop, enemy shields, explosions |
 | `enemybase.js` | The enemy bases, supply trucks, and what the enemy buys between levels |
 | `boxes.js` | The boxes either side can take, and what they do |

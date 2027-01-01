@@ -62,8 +62,8 @@ function fire(t) {
   t.cool = t.fireDelay * (rapid ? FOE.rapidDelay : 1) * ((t.team === 1 ? rushThem : rushUs) > 0 ? 0.6 : 1);
   bullets.push({ x: t.x + DX[t.dir] * (t.h + 2), y: t.y + DY[t.dir] * (t.h + 2), dir: t.dir, speed: t.bulletSpeed * (rapid ? FOE.rapidShell : 1) * (twist === 'turbo' ? 1.15 : 1), big: t.giant > 0,
                  owner: t, team: t.team, pierce: t.team === 0 && t.pierce > 0, dmg: t.team === 0 ? t.dmg + (t.pierce > 0 ? 1 : 0) + (t.giant > 0 ? 2 : 0) : 1,
-                 wallDmg: breaker || t.giant > 0 || twist === 'smash' ? FOE.breaker : t.wallDmg || 0, dead: false, hits: null, left: RANGE[t.team] * T });
-  if (t.team === 0 && !t.ai) fireSpread(t, bullets[bullets.length - 1]);
+                 wallDmg: breaker || t.giant > 0 || twist === 'smash' ? FOE.breaker : t.wallDmg || 0, dead: false, hits: null, left: (t.type === 'siege' ? SIEGE_REACH + 2 : RANGE[t.team]) * T });
+  if ((t.team === 0 && !t.ai) || t.ace) fireSpread(t, bullets[bullets.length - 1]);
   sfx.shoot(t.team);
 }
 // is any tank standing on the tile centred at (x, y)?

@@ -76,9 +76,18 @@ function sendTrucks(dt) {
 }
 // ---- what the enemy buys between levels ----
 // One upgrade per level (FOE_TECH in config.js), always from the two they're furthest behind on, so they grow evenly.
+// After an easy win for you they get an extra one on top (PACE).
 const punch = () => FOE_TECH.guns.punch(foeTech.guns);
 function foeShops(n) {
   const got = [];
-  while (Object.values(foeTech).reduce((a, b) => a + b, 0) < n - 1) { const ks = Object.keys(foeTech).sort((a, b) => foeTech[a] - foeTech[b] + (Math.random() - 0.5) * 0.9), k = pick(ks.slice(0, 2)); foeTech[k]++; got.push(k); }
+  while (Object.values(foeTech).reduce((a, b) => a + b, 0) < n - 1 + foeExtra.length) { const ks = Object.keys(foeTech).filter(k => !FOE_TECH[k].extra).sort((a, b) => foeTech[a] - foeTech[b] + (Math.random() - 0.5) * 0.9), k = pick(ks.slice(0, 2)); foeTech[k]++; got.push(k); }
   if (got.length) foeBought = got[got.length - 1];
+}
+const easyWin = () => wave >= PACE.from && !tankLost && !coreHurt;
+function foeKeepsPace() {
+  foeBonus = '';
+  if (!easyWin()) return;
+  const times = k => foeExtra.filter(x => x === k).length, ks = Object.keys(PACE.most).filter(k => foeTech[k] < PACE.most[k]).sort((a, b) => times(a) - times(b) + (Math.random() - 0.5) * 0.9);
+  if (!ks.length) return;
+  foeBonus = ks[0]; foeTech[foeBonus]++; foeExtra.push(foeBonus);
 }

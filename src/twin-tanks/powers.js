@@ -43,6 +43,7 @@ function updateRockets(dt) {
   }
   for (const k of rockets) {
     k.t += dt;
+    if (k.team === 1) { flyAceRocket(k, dt); continue; }
     if (!k.at || k.at.dead) k.at = nearestEnemy(k.x, k.y, 14 * T) || nearestBase(k.x, k.y, 14 * T);
     if (k.at) { let d = Math.atan2(k.at.y - k.y, k.at.x - k.x) - k.a; d = Math.atan2(Math.sin(d), Math.cos(d)); k.a += Math.max(-7.5 * dt, Math.min(7.5 * dt, d)); }
     const v = Math.min(330, 120 + k.t * 420);
@@ -77,6 +78,7 @@ function shockwave(p) {
   flash = { t: 0.12, col: UPG.nova.col }; shake = Math.max(shake, 9); sfx.nova(); freezeFrame(0.05);
   for (const b of bullets) if (b.team === 1 && Math.hypot(b.x - p.x, b.y - p.y) < r) { b.dead = true; burst(b.x, b.y, '#ffffff', 4, 90, 0.25); }
   for (const e of enemies.slice()) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < r + e.h * 0.5) hurtEnemy(e, KITS.nova.dmg[rk], p);
+  for (const k of rockets) if (k.team === 1 && Math.hypot(k.x - p.x, k.y - p.y) < r) { k.dead = true; burst(k.x, k.y, '#ffb347', 8, 90, 0.3); }
   for (const t of towers.slice()) if (t.team === 1 && Math.hypot(t.x - p.x, t.y - p.y) < r) hitTower(t, KITS.nova.dmg[rk], p);
   for (const b of liveBases()) if (Math.hypot(b.x - p.x, b.y - p.y) < r) hurtHQ(b, KITS.nova.dmg[rk], p);
 }

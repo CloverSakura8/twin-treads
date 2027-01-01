@@ -99,7 +99,11 @@ function drawUpgrades() {
   if (thisRun) { const w = ctx.measureText('WORKSHOP').width; txt('PROGRESS SAVED', TILE.x + w + 12, HUD + 21, 9.5, '#6dffb0', 'left', 800); }
   const tw = twistFor(wave + 1);
   txt('NEXT: LEVEL ' + (wave + 1) + ' OF ' + MAX_LEVEL + (nb ? '   ' + nb.next : tw ? '   ' + TWISTS[tw].name + ': ' + TWISTS[tw].desc.toUpperCase() : ''), TILE.x, HUD + 37, 9, nb ? '#ffc0cc' : tw ? '#ff9de0' : '#8494b0', 'left', 700);
-  if (foeBought) { const f = FOE_TECH[foeBought]; txt('THE ENEMY BOUGHT ' + f.name + ' (LEVEL ' + foeTech[foeBought] + '): ' + f.note.toUpperCase(), TILE.x, HUD + 49, 8.5, '#ff8a7a', 'left', 800); }
+  if (foeBought) {
+    const f = FOE_TECH[foeBought], g = foeBonus && FOE_TECH[foeBonus], own = f.name + ' (LEVEL ' + foeTech[foeBought] + ')';
+    txt(!g ? 'THE ENEMY BOUGHT ' + own + ': ' + f.note.toUpperCase() : foeBonus === foeBought ? 'EASY WIN, SO THE ENEMY BOUGHT TWO LOTS OF ' + own : 'EASY WIN, SO THE ENEMY BOUGHT TWO: ' + own + ' AND ' + g.name + ' (LEVEL ' + foeTech[foeBonus] + ')', TILE.x, HUD + 49, 8.5, '#ff8a7a', 'left', 800);
+  }
+  if (aceDue(wave + 1)) { const A = aceNow(); txt((aceAway ? 'STILL AFTER YOU: ' : 'NEXT ACE: ') + A.name, MW - TILE.x, HUD + 49, 8.5, A.col, 'right', 800); }
   // the pot
   const px = MW - TILE.x - 262;
   for (const [i, name, label, val, col] of [[0, 'coin', 'CASH', money(bank.cash), CASH_COL], [1, 'flask', 'RESEARCH', String(bank.rp), RP_COL]]) {

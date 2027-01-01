@@ -13,7 +13,8 @@ function makeEnemy(type, x, y, home) {
            boss: isBoss, aim: 2, maxBullets: isBoss ? 99 : 1, cool: 0.4 + Math.random() * 0.6, think: isBoss ? 1 : Math.random() * 0.3, blocked: 0,
            // role: its current job. route: which way round it goes to your core. react: seconds before its first shot at a new target.
            // face / look / step: what it's doing right now (shooting that way, watching that way, driving to that tile)
-           role: 'hunt', route: Math.floor(Math.random() * 4), react: BRAIN.react(n) * (0.8 + Math.random() * 0.5), aimT: 0, face: -1, look: -1, step: null, stand: 0, holdT: 0, post: null, postT: 0,
+           role: 'hunt', route: Math.floor(Math.random() * 4), react: BRAIN.react(n) * F.lookout.react(k.lookout) * (0.8 + Math.random() * 0.5), aimT: 0, face: -1, look: -1, step: null, stand: 0, holdT: 0, post: null, postT: 0,
+           squad: null, slot: '', ace: null,      // the squad it's raiding with and its place in it; the rival it is
            prize: null, stop: null, stopT: 0, angry: 0, mendT: 4,      // what it's fetching, where it's patrolling to, how long it stays angry after seeing you
            giant: 0, bag: 0, wallDmg: d.wallDmg || 0,
            fix: REPAIR_TANK.every, beam: null,
@@ -22,6 +23,7 @@ function makeEnemy(type, x, y, home) {
 }
 
 function killEnemy(e, by, noDrop) {
+  if (e.ace) { if (noDrop) aceGone(e); else aceBeaten(e); return; }
   e.dead = true;
   const d = ETYPES[e.type];
   const gold = twist === 'gold' ? 2 : 1;
@@ -47,18 +49,18 @@ function killEnemy(e, by, noDrop) {
     powerups.push({ x: e.x, y: e.y, type: keys[k], ttl: PICKUP_TTL });
   }
 }
-// Repair Tank: every few seconds, one damaged normal enemy close by gets 1 HP back (never itself or the boss)
+// Repair Tank: every few seconds, one damaged normal enemy close by gets some health back (never itself, an ace or the boss)
 function updateRepair(e, dt) {
   e.fix -= dt;
   if (e.fix > 0) return;
   let best = null, bd = REPAIR_TANK.range;
   for (const o of enemies) {
-    if (o === e || o.dead || o.boss || o.hp >= o.maxHp) continue;
+    if (o === e || o.dead || o.boss || o.ace || o.hp >= o.maxHp) continue;
     const d = Math.hypot(o.x - e.x, o.y - e.y);
     if (d <= bd) { bd = d; best = o; }
   }
   if (!best) return;                 // stays ready until someone needs it
-  best.hp++; e.fix = REPAIR_TANK.every; e.beam = { o: best, t: 0.5 };
+  best.hp = Math.min(best.maxHp, best.hp + Math.max(1, Math.round(best.maxHp * REPAIR_TANK.heal))); e.fix = e.squad ? REPAIR_TANK.raid : REPAIR_TANK.every; e.beam = { o: best, t: 0.5 };
   burst(best.x, best.y, ETYPES.repair.lite, 8, 70, 0.5); ring(best.x, best.y, ETYPES.repair.lite, 22); sfx.repair();
 }
 

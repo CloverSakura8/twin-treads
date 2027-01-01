@@ -161,6 +161,10 @@ function drawTank(t, pal, kind) {
   else if (kind === 'siege') { rr(-10, -10, 20, 22, 2); ctx.fill(); }
   else if (kind === 'truck') { rr(-8, -13, 16, 8, 3); ctx.fill(); ctx.fillStyle = flash ? '#ffffff' : pal.dark; rr(-9, -4, 18, 16, 2); ctx.fill(); ctx.restore(); ctx.save(); ctx.translate(t.rx, t.ry); icon('coin', 0, 0, 0.7, pal.col); if (t.hp > 1) hpPips(t); ctx.restore(); return; }
   else { rr(-8, -11, 16, 22, kind === 'heavy' || kind === 'guardian' ? 2 : 5); ctx.fill(); }
+  if (kind === 'ace') {      // racing stripes, and fins at the back
+    ctx.fillStyle = flash ? '#ffffff' : pal.lite; ctx.fillRect(-5.5, -11, 2.4, 22); ctx.fillRect(3.1, -11, 2.4, 22);
+    ctx.fillStyle = pal.dark; ctx.beginPath(); ctx.moveTo(-8, 6); ctx.lineTo(-13, 15); ctx.lineTo(-5, 12); ctx.closePath(); ctx.moveTo(8, 6); ctx.lineTo(13, 15); ctx.lineTo(5, 12); ctx.closePath(); ctx.fill();
+  }
   if (kind === 'interceptor') {   // swept-back stripes
     ctx.strokeStyle = flash ? '#ffffff' : pal.lite; ctx.lineWidth = 1.6; ctx.beginPath();
     ctx.moveTo(-6, 11); ctx.lineTo(0, 6); ctx.lineTo(6, 11); ctx.moveTo(-6, -1); ctx.lineTo(0, -6); ctx.lineTo(6, -1); ctx.stroke();
@@ -175,8 +179,26 @@ function drawTank(t, pal, kind) {
   ctx.fillStyle = pal.dark;
   if (kind === 'repair') { ctx.fillStyle = '#ffffff'; ctx.fillRect(-1.2, -2, 2.4, 8); ctx.fillRect(-4, 0.8, 8, 2.4); }  // white cross
   else { ctx.beginPath(); ctx.arc(0, 2, big ? 3.5 : 2.2, 0, 6.3); ctx.fill(); }
-  if (t.maxHp > 1) hpPips(t);
+  if (t.maxHp > 1 && !t.ace) hpPips(t);
   ctx.restore();
+}
+function star(x, y, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); }
+// an ace: a bit bigger than the rest, in its own colours, with a glow. While its shockwave builds up, the ring shows how far it'll reach
+function drawAce(e) {
+  const A = e.ace;
+  if (e.charge > 0) {
+    const r = ACE.wave.r[e.nova - 1], k = 1 - e.charge / ACE.wave.warn;
+    ctx.globalAlpha = 0.16 + 0.2 * k; ctx.fillStyle = A.col; ctx.beginPath(); ctx.arc(e.rx, e.ry, r * k, 0, 6.3); ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = Math.floor(time * 12) % 2 ? '#ffffff' : A.col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.rx, e.ry, r, 0, 6.3); ctx.stroke();
+  }
+  ctx.globalAlpha = 0.2 + 0.08 * Math.sin(time * 5); ctx.fillStyle = A.col; ctx.beginPath(); ctx.arc(e.rx, e.ry, 25, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.save(); ctx.translate(e.rx, e.ry); ctx.scale(1.18, 1.18); ctx.translate(-e.rx, -e.ry); drawTank(e, A, 'ace'); ctx.restore();
+  ctx.fillStyle = '#ffffff'; star(e.rx, e.ry, 5);
+}
+function drawAceTag(e) {
+  const w = 54, x = e.rx - w / 2, y = e.ry - 29, k = Math.max(0, e.hp / e.maxHp);
+  txt(e.ace.name, e.rx + 0.8, y - 7.2, 9.5, 'rgba(5,9,18,0.9)', 'center', 800); txt(e.ace.name, e.rx, y - 8, 9.5, e.ace.lite, 'center', 800);
+  ctx.fillStyle = 'rgba(7,11,20,0.85)'; rr(x - 1.5, y - 1.5, w + 3, 8, 3); ctx.fill(); ctx.fillStyle = k < 0.35 ? '#ff5a3c' : e.ace.col; rr(x, y, Math.max(3, w * k), 5, 2); ctx.fill();
 }
 function hpPips(t) { const n = Math.min(6, t.hp); ctx.fillStyle = '#fff'; for (let i = 0; i < n; i++) ctx.fillRect(-n * 2 + i * 4 + 0.5, 8, 3, 2); }
 function drawBoss(e) {
@@ -488,6 +510,7 @@ function drawWorld(v) {
   for (const e of enemies) {
     if (!inView(v, e.rx, e.ry, 80)) continue;
     if (e.boss) { drawBoss(e); continue; }
+    if (e.ace) { if (e.giant > 0) drawGiantGlow(e, '#ff5a4a'); drawAce(e); if (empTimer > 0) drawIceBlock(e); continue; }
     if (e.type === 'repair') {   // repair range, and a beam while healing
       ctx.strokeStyle = 'rgba(92,242,154,' + (e.fix <= 0 ? 0.28 : 0.1) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(e.rx, e.ry, REPAIR_TANK.range, 0, 6.3); ctx.stroke();
       if (e.beam && !e.beam.o.dead) { ctx.strokeStyle = 'rgba(92,242,154,' + Math.min(1, e.beam.t * 2) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(e.rx, e.ry); ctx.lineTo(e.beam.o.rx, e.beam.o.ry); ctx.stroke(); }
@@ -523,11 +546,12 @@ function drawWorld(v) {
   for (const k of rockets) {
     if (!see(k, 80)) continue;
     ctx.lineCap = 'round'; k.trail.forEach(([x, y], i) => { const [x1, y1] = k.trail[i + 1] || [k.x, k.y]; ctx.strokeStyle = 'rgba(255,' + (120 + i * 12) + ',70,' + (i + 1) / 11 + ')'; ctx.lineWidth = 1 + i * 0.55; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x1, y1); ctx.stroke(); });
-    ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(k.a + Math.PI / 2); ctx.fillStyle = PCOL[k.p.idx].col; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(3.5, -3); ctx.lineTo(3.5, 5); ctx.lineTo(6, 8); ctx.lineTo(-6, 8); ctx.lineTo(-3.5, 5); ctx.lineTo(-3.5, -3); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillRect(-1.5, -5, 3, 6); ctx.restore();
+    ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(k.a + Math.PI / 2); ctx.fillStyle = k.team === 1 ? k.col : PCOL[k.p.idx].col; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(3.5, -3); ctx.lineTo(3.5, 5); ctx.lineTo(6, 8); ctx.lineTo(-6, 8); ctx.lineTo(-3.5, 5); ctx.lineTo(-3.5, -3); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillRect(-1.5, -5, 3, 6); ctx.restore();
   }
   if (twist === 'night') drawNight(v);
   drawFog(v);
   for (const b of boxes) if (see(b, 130)) drawBox(b);
+  if (ace && !ace.dead && inView(v, ace.rx, ace.ry, 50) && known(ace)) drawAceTag(ace);
   for (const e of enemies) if (!e.boss && inView(v, e.rx, e.ry, 40) && known(e)) { drawBoonTags(e); if (e.rank) chevrons(e.rx, e.ry + 20, e.rank, '#ffd84d'); }
   for (const b of bolts) {
     ctx.globalAlpha = Math.min(1, b.t * 6); ctx.strokeStyle = b.col || '#8fd4ff'; ctx.lineWidth = 4; zigzag(b.x0, b.y0, b.x1, b.y1, 6, 6);

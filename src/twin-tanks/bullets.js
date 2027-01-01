@@ -14,7 +14,7 @@ function hitFriend(t, x, y, punch) {
 
 function callHome() {
   if (coreCall > 0 || core.hp <= 0 || players.some(p => p && !p.dead && tileGap(p, corePos()) < 9)) return;
-  coreCall = 9; const hush = quiet; quiet = false; sfx.alarm(); quiet = hush; banner = { text: 'YOUR BASE IS UNDER ATTACK', sub: gates.length ? 'Warp gates lead straight home' : 'Get back, or put your AI tanks on guard', t: 2.4, small: true, col: '#ff6b6b' };
+  coreCall = 9; const hush = quiet; quiet = false; sfx.alarm(); quiet = hush; banner = { text: 'YOUR BASE IS UNDER ATTACK', sub: gates.length ? 'Warp gates lead straight home' : 'Get back, or put your AI tanks on guard', t: 2.4, small: true, urgent: true, col: '#ff6b6b' };
 }
 function damageCore() {
   if (core.hp <= 0 || core.safe > 0) return;      // a few seconds' grace after each hit

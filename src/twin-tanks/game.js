@@ -8,7 +8,7 @@ function resetGame() {
   for (let i = 0; i < 2; i++) if (slots[i]) players[i] = makePlayer(i);
   core = { hp: 3, max: 3, flash: 0, shield: 0, safe: 0 }; teamUp = noTeamUp(); allies = []; lastBox = '';
   bank = { cash: START_CASH * players.filter(Boolean).length, rp: START_RP }; unlocked = new Set();
-  foeTech = noFoeTech(); foeBought = ''; aiOrder = 'guard'; orderGiven = false; leader = players[0] ? 0 : 1;
+  foeTech = noFoeTech(); foeBought = foeBonus = ''; foeExtra = []; acesBeaten = 0; aceAway = false; aiOrder = 'guard'; orderGiven = false; leader = players[0] ? 0 : 1;
   won = false; parts = []; shake = 0; combo = { n: 0, t: 0, best: 0 };
   thisRun = false; bench = [null, null]; startAt = 0;
 }
@@ -17,7 +17,8 @@ function newGame() { resetGame(); startWave(1); }
 function startWave(n) {
   wave = n; levelT = 0; twist = twistFor(n); fields.clear(); scars = []; flash = null; orderT = 0; combo.n = combo.t = 0; wonByBases = false;
   bullets = []; powerups = []; enemies = []; pending = []; empTimer = 0; parts = [];
-  charges = []; decoys = []; strikes = []; bolts = []; jamT = 0; coreHurt = false; coreCall = 0; spawnNo = 0;
+  charges = []; decoys = []; strikes = []; bolts = []; jamT = 0; coreHurt = tankLost = false; coreCall = 0; spawnNo = 0;
+  squads = []; raidNo = 0; raidFrom = null;
   boss = null; tanks = []; towers = []; foeShops(n);
   setWorld(n); genWorld(n); buildBase(); placeFinds(n); resetBoxes();
   const bv = BOSSES[n], np = players.filter(Boolean).length, count = bases.reduce((a, b) => a + b.stock, 0);
@@ -29,12 +30,12 @@ function startWave(n) {
   placeFrozen(); thawLeft = teamUp.thaw;
   allies = teamUp.ally ? [makeAlly(teamUp.ally)] : [];
   if (!orderGiven) aiOrder = 'guard';
-  maxField = DIFF.maxField(n, np);
+  maxField = Math.min(PACE.field, DIFF.maxField(n, np) + FOE_TECH.factory.field(foeTech.factory));
   core.shield = POWERS.coreShield[teamUp.core]; ringLost = RING.map(() => null); rockets = []; deliveries = 0;
   if (teamUp.walls >= 4) steelUs = POWERS.steelStart;
   // the first few tanks are waiting at each base; the rest are built as the level goes on
   for (const b of bases) for (let i = 0; i < DIFF.start(n) && b.stock > 0; i++) buildTank(b, 0.05);
-  spawnTimer = 6; raidT = RAID.first(n);
+  spawnTimer = 6; raidT = RAID.first(n); planAce(n);
   if (bv) {      // the Juggernaut comes from the far edge, away from the other bases
     const from = [[CORE.c, 1], [CORE.c, ROWS - 2], [1, CORE.r], [COLS - 2, CORE.r]].map(q => [...q, Math.hypot(q[0] - CORE.c, q[1] - CORE.r) + Math.min(14, ...bases.map(b => Math.hypot(b.c - q[0], b.r - q[1])))]).sort((a, b) => b[2] - a[2])[0];
     boss = makeEnemy('boss', mid(from[0]), mid(from[1])); crush(boss.x, boss.y, boss.h); enemies.push(boss); tanks.push(boss);
@@ -45,9 +46,9 @@ function startWave(n) {
   state = 'playing'; sfx.go();
 }
 // one tank rolls out of a base's stock
-function buildTank(b, wait) {
+function buildTank(b, wait, job) {      // job: { type, squad, slot } for a tank built to join a squad
   const s = b.spawns[b.spawnI++ % 4]; b.stock--;
-  pending.push({ x: mid(s[0]), y: mid(s[1]), t: wait === undefined ? 0.9 : wait, type: uncapped(rollType(wave)), elite: eliteAt.has(spawnNo++), home: b });
+  pending.push({ x: mid(s[0]), y: mid(s[1]), t: wait === undefined ? 0.9 : wait, type: (job && job.type) || uncapped(rollType(wave)), elite: eliteAt.has(spawnNo++), home: b, squad: job && job.squad, slot: job && job.slot });
 }
 // Which base builds next: one under attack if there is one, otherwise whoever has most left
 function nextBuilder() {
@@ -67,7 +68,10 @@ function updateParts(dt) {
   core.flash = Math.max(0, core.flash - dt); core.safe = Math.max(0, core.safe - dt); coreCall = Math.max(0, coreCall - dt);
   for (const b of bases) { b.flash = Math.max(0, b.flash - dt); b.alarmT = Math.max(0, b.alarmT - dt); }
   if (flash && (flash.t -= dt) <= 0) flash = null;
+  const firm = b => (b.urgent ? 2 : b.keep ? 1 : 0);      // an attack on your base beats news of a raid or an ace, which beats everything else
+  if (kept && banner && banner !== kept && kept.t > 0.6 && banner.small && firm(banner) < firm(kept)) banner = kept;
   if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
+  kept = banner && firm(banner) ? banner : null;
 }
 // Runs fn for something at (x, y). If nobody can see it there, it makes no sound and doesn't shake the screen.
 function offstage(x, y, fn) {
@@ -118,15 +122,15 @@ function gameUpdate(dt) {
     for (const pu of powerups) if (!pu.dead && canGrab(p, pu)) { pu.dead = true; applyPowerup(p, pu.type, pu.x, pu.y, pu.amt); }
   }
   updateRescue(dt);
-  updateAllies(dt); updateBoxes(dt); updateDelivery(); updateMagnet(dt); updateRockets(dt); updateFinds(dt); updateSight(dt); giveOrders(dt);
+  updateAllies(dt); updateBoxes(dt); updateDelivery(); updateMagnet(dt); updateRockets(dt); updateFinds(dt); updateSight(dt); giveOrders(dt); updateSquads(dt); updateAceTimer(dt);
 
   if (state === 'playing') {
     spawnTimer -= dt;
     if (boss && !boss.dead && enemies.length + pending.length <= 3) for (const b of liveBases()) if (!b.stock) b.stock = 3;      // a boss never fights alone
-    const out = enemies.filter(e => !e.truck && !e.boss).length + pending.length;
+    const out = enemies.filter(e => !e.truck && !e.boss && !e.ace).length + pending.length;
     if (spawnTimer <= 0 && out < maxField) {
       const b = nextBuilder();
-      if (b) { buildTank(b); spawnTimer = DIFF.gap(wave) * (b.alarmT > 0 ? 1.5 : 1); }
+      if (b) { buildTank(b); spawnTimer = DIFF.gap(wave) * FOE_TECH.factory.gap(foeTech.factory) * (b.alarmT > 0 ? 1.5 : 1); }
     }
     sendTrucks(dt);
   }
@@ -136,7 +140,7 @@ function gameUpdate(dt) {
     if (s.t > 0) continue;
     const free = tanks.every(o => o.dead || Math.abs(o.x - s.x) >= 26 || Math.abs(o.y - s.y) >= 26);
     if (!free && s.t < -0.6) { const [c, r] = (s.home || pick(bases)).spawns[roll(0, 3)]; s.x = mid(c); s.y = mid(r); s.t = 0.3; continue; }      // someone's parked on it: warp in somewhere else
-    if (free) { const e = makeEnemy(s.type, s.x, s.y, s.home); enemies.push(e); tanks.push(e); s.done = true; orderT = Math.min(orderT, 0.2); offstage(e.x, e.y, () => { if (s.home && s.home.tech) rankUp(e, s.home.tech); if (s.elite) makeElite(e); }); }
+    if (free) { const e = makeEnemy(s.type, s.x, s.y, s.home); enemies.push(e); tanks.push(e); s.done = true; if (s.squad && !s.squad.over) joinSquad(s.squad, e, s.slot); orderT = Math.min(orderT, 0.2); offstage(e.x, e.y, () => { if (s.home && s.home.tech) rankUp(e, s.home.tech); if (s.elite) makeElite(e); }); }
   }
   pending = pending.filter(s => !s.done);
 
@@ -148,6 +152,7 @@ function gameUpdate(dt) {
       if (e.boss) { updateBoss(e, dt); return; }
       if (e.giant > 0) e.giant -= dt;
       if (empTimer > 0) return;
+      if (e.ace) { updateAce(e, dt); return; }
       updateFoe(e, dt);
       if (e.dead) return;
       if (e.type === 'repair') { updateRepair(e, dt); mendRound(e, dt); }
@@ -185,7 +190,7 @@ function gameUpdate(dt) {
   // Won: every base is down, or there's no tank left to defend them. On boss levels, the Juggernaut is all that counts.
   const over = boss ? boss.dead : !liveBases().length || (!pending.length && !enemies.some(e => !e.truck) && !bases.some(b => b.stock > 0));
   if (state === 'playing' && over) {
-    state = 'clear'; clearT = 3; sfx.clear();
+    state = 'clear'; clearT = 3; sfx.clear(); foeKeepsPace();
     pending = []; for (const e of enemies) if (!e.dead) killEnemy(e, null, true);
     for (const b of liveBases()) offstage(b.x, b.y, () => { wreckHQ(b); sfx.boom(); });      // nobody is left, so what still stands falls too (no bonus for it)
     const healed = core.hp < core.max; core.hp = Math.min(core.max, core.hp + 1);

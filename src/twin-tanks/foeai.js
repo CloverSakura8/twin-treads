@@ -1,6 +1,6 @@
 // How enemy tanks think. Every so often a "commander" gives each tank a job depending on what's going on:
 //   guard    stay by a base and go for anyone who comes near it
-//   raid     attack your core. Raids set off every so often (RAID in config.js), each tank from its own side
+//   raid     attack your core. Raids set off every so often (RAID in config.js). From level 3 they come as squads (squads.js)
 //   hunt     go after your tanks
 //   collect  fetch pickups, crates and boxes. Cash and research go home, and that upgrades the base
 //   patrol   tour the map and the outposts, and start hunting on sight
@@ -27,10 +27,10 @@ function giveOrders(dt) {
   orderT -= dt; if (state === 'playing') raidT -= dt;
   if (orderT > 0) return;
   orderT = 0.9;
-  const live = enemies.filter(e => !e.dead && !e.boss && !e.truck), alive = liveBases(), ours = friends(), duo = players[0] && players[1] ? 1 : 0;
+  const live = enemies.filter(e => !e.dead && !e.boss && !e.truck && !e.ace), alive = liveBases(), ours = friends(), duo = players[0] && players[1] ? 1 : 0;
   if (!live.length) return;
   let free = live.filter(e => e.type !== 'repair' && !e.raiding);
-  for (const e of live) if (e.type === 'repair') e.role = 'mend';
+  for (const e of live) if (e.type === 'repair' && !e.squad) e.role = 'mend';
   const take = (n, role, score, post) => {
     free.sort((a, b) => score(a) - score(b));
     for (const e of free.splice(0, Math.max(0, n))) { if (e.role !== role || (post && e.home !== post)) { e.role = role; e.think = 0; e.prize = null; } if (post) e.home = post; }
@@ -54,6 +54,7 @@ function giveOrders(dt) {
   }
   const end = !alive.some(b => b.stock > 0) && live.length <= 4;      // the last few stop everything else and come for you
   if (end) take(99, 'raid', () => 0);
+  else if (raidT <= 0 && wave >= SQUAD.from && sendSquads(free, duo)) raidT = RAID.gap(wave) * (0.9 + Math.random() * 0.2);
   else if (raidT <= 0 && free.length) {
     const team = free.slice().sort((a, b) => (b.type === 'siege') - (a.type === 'siege') || (a.type === 'interceptor') - (b.type === 'interceptor') || tileGap(a, corePos()) - tileGap(b, corePos())).slice(0, RAID.size(wave, duo + 1));
     raidT = RAID.gap(wave) * (0.9 + Math.random() * 0.2);
@@ -66,7 +67,7 @@ function giveOrders(dt) {
 
 // The nearest thing worth shooting that's lined up with this tank. Tanks under trees are hard to spot.
 function inSights(e) {
-  let best = null, bd = BRAIN.sight * T;
+  let best = null, bd = BRAIN.sight * T * (e.team === 1 ? FOE_TECH.lookout.sight(foeTech.lookout) : 1);
   const look = (o, wide, bricks) => {
     const dx = o.x - e.x, dy = o.y - e.y, d = Math.abs(dx) + Math.abs(dy);
     if (d >= bd || (Math.abs(dx) > wide && Math.abs(dy) > wide)) return;
@@ -90,7 +91,7 @@ function coreInSights(e) {
   if (c !== CORE.c && r !== CORE.r) return -1;
   const dir = c === CORE.c ? (r < CORE.r ? 2 : 0) : c < CORE.c ? 1 : 3, d = Math.abs(CORE.c - c) + Math.abs(CORE.r - r);
   const off = DY[dir] ? Math.abs(e.x - mid(CORE.c)) : Math.abs(e.y - mid(CORE.r));
-  return d <= 7 && off < 10 && laneBricks(e, dir, d * T - T) >= 0 ? dir : -1;
+  return d <= (e.type === 'siege' ? SIEGE_REACH : 7) && off < 10 && laneBricks(e, dir, d * T - T) >= 0 ? dir : -1;
 }
 function shellComing(e) {
   for (const b of bullets) {
@@ -143,7 +144,7 @@ function foeDecide(e) {
     } else if (e.prize && !e.prize.dead && (e.prize.ttl === undefined || e.prize.ttl > 0)) { const p = e.prize; e.step = go(e, 'prize' + Math.round(p.x) + ',' + Math.round(p.y), p, 5); if (e.step) return; }
   } else if (loot && e.role !== 'raid') { e.step = go(e, 'prize' + Math.round(loot.x) + ',' + Math.round(loot.y), loot, 5); if (e.step) return; }
   if ((e.role === 'guard' || e.role === 'mend') && e.home && !e.home.dead) { guardStep(e); if (e.step || e.look >= 0) return; }
-  if (e.role === 'raid') { e.step = go(e, 'core' + e.route, corePos(), 3, SIDES[e.route]); if (e.step) return; }
+  if (e.role === 'raid') { if (e.squad && squadStep(e)) return; e.step = go(e, 'core' + e.route, corePos(), 3, SIDES[e.route]); if (e.step) return; }
   if (e.role === 'patrol' && !(e.angry > 0)) {
     if (!e.stop || tileGap(e, e.stop) < 2.5 || (e.stopT -= BRAIN.think(wave)) < 0) { e.stop = pick(patrolStops); e.stopT = 25; }
     if (e.stop) { e.step = go(e, 'stop' + e.stop.id, e.stop, 6); if (e.step) return; }
@@ -205,7 +206,7 @@ function driveTank(e, dt, pace) {
 function updateFoe(e, dt) {
   e.cool -= dt; e.think -= dt; e.postT -= dt; e.holdT = Math.max(0, e.holdT - dt); e.angry = Math.max(0, e.angry - dt);
   if (e.think <= 0) { e.think = BRAIN.think(wave) * (0.8 + Math.random() * 0.4); foeDecide(e); if (e.dead) return; }
-  if (driveTank(e, dt, e.speed * groundSpeed(e) * paceFor(1)) && !e.truck) fire(e);
+  if (driveTank(e, dt, e.speed * groundSpeed(e) * paceFor(1) * squadPace(e)) && !e.truck) fire(e);
 }
 // Repair tanks also keep their base standing
 function mendRound(e, dt) {
