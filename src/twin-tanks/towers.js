@@ -67,7 +67,7 @@ function shootTower(t, d, dt) {
   const ux = Math.cos(want), uy = Math.sin(want), dir = Math.abs(ux) > Math.abs(uy) ? (ux > 0 ? 1 : 3) : (uy > 0 ? 2 : 0);
   bullets.push({ x: t.x + ux * 17, y: t.y + uy * 17, dir, ux, uy, speed: d.speed, owner: t, team: t.team, pierce: false, dmg: t.team === 0 && teamUp.towers >= 5 ? 2 : 1, wallDmg: 0, soft: true,
                  dead: false, hits: null, left: d.range * T });
-  t.ang = want; t.cool = t.team === 1 ? Math.max(1.2, d.gap - wave * 0.06) : d.gap; t.flash = 0.12; burst(t.x + ux * 18, t.y + uy * 18, t.col, 4, 70, 0.2); sfx.turret();
+  t.ang = want; t.cool = t.team === 1 ? Math.max(1.2, (d.theirs || d.gap) - wave * 0.06) : d.gap; t.flash = 0.12; burst(t.x + ux * 18, t.y + uy * 18, t.col, 4, 70, 0.2); sfx.turret();
 }
 function zapTower(t, d) {
   const rk = teamUp.tesla;

@@ -14,7 +14,7 @@ const BRAIN = {
   react: n => 0.6 - 0.34 * Math.min(1, n / 30),          // seconds with a target in its sights before the first shot
   think: n => 0.34 - 0.12 * Math.min(1, n / 25),
   guards: n => (n < 5 ? 1 : n < 14 ? 2 : 3),             // at each base, before anyone attacks it
-  hunt: n => Math.min(8, 1 + Math.floor(n / 4)),
+  hunt: n => Math.min(14, 2 + Math.floor(n / 2)),
   sight: 8.5, patrol: 11, leash: 11,                     // tiles: how far they see, how close to a base you can get before guards come, how far guards go from it
 };
 // raiders come at the core from different sides: this makes the other three sides look further away
@@ -29,7 +29,8 @@ function giveOrders(dt) {
   orderT = 0.9;
   const live = enemies.filter(e => !e.dead && !e.boss && !e.truck && !e.ace), alive = liveBases(), ours = friends(), duo = players[0] && players[1] ? 1 : 0;
   if (!live.length) return;
-  let free = live.filter(e => e.type !== 'repair' && !e.raiding);
+  for (const e of live) if (e.pack && (e.pack.dead || tileGap(e, e.pack) > 26)) e.pack = players.find(p => p && !p.dead && tileGap(p, e) < 26) || null;
+  let free = live.filter(e => e.type !== 'repair' && !e.raiding && !e.pack);
   for (const e of live) if (e.type === 'repair' && !e.squad) e.role = 'mend';
   const take = (n, role, score, post) => {
     free.sort((a, b) => score(a) - score(b));
@@ -149,7 +150,8 @@ function foeDecide(e) {
     if (!e.stop || tileGap(e, e.stop) < 2.5 || (e.stopT -= BRAIN.think(wave)) < 0) { e.stop = pick(patrolStops); e.stopT = 25; }
     if (e.stop) { e.step = go(e, 'stop' + e.stop.id, e.stop, 6); if (e.step) return; }
   }
-  // hunt: the closest of yours, and the core if there's nobody left to chase
+  // hunt: the closest of yours, and the core if there's nobody left to chase. A pack closes in from all sides
+  if (e.pack && !e.pack.dead) { e.step = packStep(e, e.pack); if (e.step) return; }
   let best = null, bd = 1e9;
   for (const p of friends()) { const d = tileGap(p, e); if (d < bd) { bd = d; best = p; } }
   e.step = best ? go(e, friendKey(best), best) : go(e, 'core' + e.route, corePos(), 3, SIDES[e.route]);

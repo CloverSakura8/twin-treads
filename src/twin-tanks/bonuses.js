@@ -12,15 +12,9 @@ function rollBoon(e, n) {
   const ks = Object.keys(BOONS).filter(k => n >= BOONS[k] && !hasBoon(e, k));
   return ks.length ? ks[Math.floor(Math.random() * ks.length)] : null;
 }
-function makeElite(e) {
-  let k = null;
-  for (let i = 0; i < eliteBoons(wave); i++) { const b = rollBoon(e, wave); if (b) { giveBoon(e, b); k = b; } }
-  e.elite = true; e.loot.push('chip');
-  ring(e.x, e.y, PU[k || 'shield'].col, 44); sfx.elite();
-}
-// which spawns of this level arrive powered up, spread through the wave
+// which spawns of this level are bruisers (packs.js), spread through the level
 function planElites(n, count) {
-  const at = new Set(), k = Math.min(eliteCount(n), count);
+  const at = new Set(), k = Math.ceil(count / BRUISER.every);
   while (at.size < k) { const seg = count / k; at.add(Math.min(count - 1, Math.floor(seg * at.size + Math.random() * seg))); }
   return at;
 }

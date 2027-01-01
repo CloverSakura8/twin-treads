@@ -15,7 +15,8 @@ function techState(p, k) {
   if (!isOpen(k)) return { st: 'locked', rp: u.rp, ok: bank.rp >= u.rp, why: bank.rp < u.rp ? 'Needs ' + (u.rp - bank.rp) + ' more research' : '' };
   if (lvl >= u.max) return { st: 'max', ok: false, why: 'Fully upgraded' };
   if (k === 'spare' && !canSpare(p)) return { st: 'max', ok: false, why: p.frozen ? 'Your partner has to rescue you' : 'Reserve is full' };
-  const cost = priceOf(p, k);
+  const cost = priceOf(p, k), need = NEEDS[k] && NEEDS[k][lvl] > p.up.chassis ? NEEDS[k][lvl] : 0;
+  if (need) return { st: 'open', cost, need, ok: false, why: 'Needs Chassis ' + need + ' first' };
   return { st: 'open', cost, ok: bank.cash >= cost, why: bank.cash < cost ? 'Needs ' + money(cost - bank.cash) + ' more cash' : '' };
 }
 function isOpen(k) { return UPG[k].rp === 0 || unlocked.has(k); }
@@ -66,7 +67,7 @@ function updateUpgrades(dt) {
     const why = techState(p, k).why, did = buyTech(p, k);
     s.msgT = 1.4; s.good = !!did;
     if (did) saveGame();
-    if (did) { s.pop = 0.35; s.msg = did === 'bought' && k === 'thaw' ? 'YOURS! If they freeze, press ' + kitButton(src) : did === 'unlocked' ? 'UNLOCKED! Now buy it with cash' : did === 'sold' ? 'SOLD' : UPG[k].kit ? 'YOURS! Use it with ' + kitButton(src) : 'BOUGHT'; if (did === 'unlocked') sfx.unlock(); else sfx.power(); }
+    if (did) { s.pop = 0.35; s.msg = did === 'bought' && k === 'thaw' ? 'YOURS! If they freeze, press ' + kitButton(src) : did === 'unlocked' ? (techState(p, k).need ? 'UNLOCKED! It needs Chassis ' + techState(p, k).need : 'UNLOCKED! Now buy it with cash') : did === 'sold' ? 'SOLD' : UPG[k].kit ? 'YOURS! Use it with ' + kitButton(src) : 'BOUGHT'; if (did === 'unlocked') sfx.unlock(); else sfx.power(); }
     else { s.msg = why; sfx.nope(); }
   }
   // once one player is ready, the other gets a countdown

@@ -22,6 +22,11 @@ function priceTag(name, n, x, y, size, ok, col, align) {
   return w;
 }
 function pips(x, y, lvl, max, col, w) { for (let j = 0; j < max; j++) { ctx.fillStyle = j < lvl ? col : '#2b3850'; rr(x - (max - j) * (w + 2), y, w, w, 1.5); ctx.fill(); } }
+// 'you need chassis n first', on a tile
+function needTag(n, x, y, col, wide) {
+  const s = wide ? 'CHASSIS ' + n + ' FIRST' : String(n); ctx.font = '800 9px ' + FONT; const w = ctx.measureText(s).width + 13;
+  icon('chassis', x - w / 2 + 5, y, 0.42, col); txt(s, x - w / 2 + 13, y + 0.5, 9, col, 'left', 800);
+}
 function drawTile(k, x, y, list) {
   const u = UPG[k], states = list.map(p => techState(p, k)), s = states.find(o => o.ok) || states[0], on = isOpen(k), w = TILE.w, h = TILE.h;
   const maxed = states.every(o => o.st === 'max'), off = s.st === 'off', can = states.some(o => o.ok), pop = Math.max(0, ...list.map(p => p.shop && shopKey(p.shop) === k ? p.shop.pop : 0));
@@ -44,7 +49,9 @@ function drawTile(k, x, y, list) {
   else {
     // the two players can be on different ranks, so when their prices differ the tile shows both, each in its owner's colour
     const costs = states.map(o => (o.st === 'open' ? o.cost : null));
-    if (costs.length === 2 && costs[0] !== costs[1]) list.forEach((p, i) => {
+    if (states.every(o => o.need && o.need === states[0].need)) needTag(states[0].need, x + w / 2, y + 47, '#9fb3d1', true);
+    else if (costs.length === 2 && (costs[0] !== costs[1] || states[0].need !== states[1].need)) list.forEach((p, i) => {
+      if (states[i].need) { needTag(states[i].need, x + w * (i ? 0.75 : 0.25), y + 47, PCOL[p.idx].col); return; }
       const ok = costs[i] !== null && bank.cash >= costs[i], label = costs[i] === null ? 'MAX' : money(costs[i]);
       ctx.globalAlpha = ok || costs[i] === null ? 1 : 0.5;
       fit(label, x + w * (i ? 0.75 : 0.25) + (i ? -1 : 1), y + 47, 10.5, PCOL[p.idx].col, 'center', 800, w / 2 - 8); ctx.globalAlpha = 1;
@@ -78,6 +85,11 @@ function drawPanel(p, x, y, w, h) {
   icon(k, x + 20, y + 21, 0.95, isOpen(k) ? u.col : '#8494b0');
   txt(u.name, x + 38, y + 16, 13, u.col, 'left', 800);
   txt((u.sell ? 'Any time' : u.cost ? (u.max > 1 ? 'Level ' + lvl + ' of ' + u.max : lvl ? 'Owned' : 'One level') : 'Buy as often as you like') + (u.team && u.cost ? '  ·  shared by the team' : ''), x + 38, y + 30, 9, '#8494b0', 'left', 700);
+  // your speed now, and what this would do to it
+  if (WEIGHT[k] || k === 'turbo') {
+    const was = Math.round(speedOf(p.up) * 100), to = lvl < u.max ? Math.round(speedOf({ ...p.up, [k]: lvl + 1 }) * 100) : was;
+    txt('SPEED ' + was + '%' + (to !== was ? ' → ' + to + '%' : ''), x + w - 12, y + 16, 10, to < was ? '#ff9d8f' : to > was ? '#6dffb0' : '#9fb3d1', 'right', 800);
+  }
   wrap(desc, w - 28, 10.5, 600).slice(0, 2).forEach((l, i) => txt(l, x + 14, y + 47 + i * 13, 10.5, '#c8d4e8', 'left', 600));
   const by = y + h - 13;
   if (s.msgT > 0) { fit(s.msg, x + 14, by, 11, s.good ? '#6dffb0' : '#ff8a7a', 'left', 800, w - 28); return; }

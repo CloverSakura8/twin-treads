@@ -22,7 +22,7 @@ function updateWalls() {
 // Armour from rank 2: a lost hit grows back after a few seconds without being hit
 function regrowArmor(p) {
   const wait = POWERS.regrow[p.up.armor];
-  if (!wait || p.armor >= p.up.armor || levelT - p.hitAt < wait) return;
+  if (!wait || p.armor >= ARMOR_FREE + p.up.armor || levelT - p.hitAt < wait) return;
   p.armor++; p.hitAt = levelT;
   ring(p.x, p.y, '#9fc8ff', 24); sfx.build();
 }

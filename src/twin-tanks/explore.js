@@ -31,18 +31,18 @@ function placeFinds(n) {
   };
   // safe: enemies leave it alone, so what's hidden stays there until you find it
   const lay = (type, x, y, amt, open) => powerups.push({ x, y, type, amt: amt || 0, ttl: Infinity, safe: !open });
-  const cash = () => Math.round((250 + 45 * n) * (0.8 + Math.random() * 0.6) / 10) * 10;
+  const cash = () => Math.round((120 + 16 * n) * (0.8 + Math.random() * 0.6) / 10) * 10;
   // inside the ruins and vaults
   for (const f of finds) {
     if (grid[f.r][f.c] !== EMPTY || homeField[idx(f.c, f.r)] >= 1e5) continue;
     const x = mid(f.c), y = mid(f.r); taken.push([f.c, f.r]);
-    if (f.vault) { lay('chip', x - 7, y - 3); lay('bag', x + 7, y + 3, cash() * 3); } else lay(pick(['bag', 'bag', 'chip', 'rapid', 'shield', 'pierce']), x, y, cash());
+    if (f.vault) { lay('chip', x - 7, y - 3); lay('bag', x + 7, y + 3, cash() * 3); } else lay(pick(['bag', 'bag', 'bag', 'chip', 'shield', 'pierce']), x, y, cash());
   }
   // out in the open
-  for (let i = 0; i < 3 + Math.floor(n / 8); i++) { const s = spot(9, 99); if (s) lay(pick(['bag', 'chip', 'repair', 'rapid', 'shield']), s.x, s.y, cash(), true); }
+  for (let i = 0; i < 3 + Math.floor(n / 8); i++) { const s = spot(9, 99); if (s) lay(pick(['bag', 'pierce', 'repair', 'rapid', 'shield']), s.x, s.y, cash(), true); }
   if (Math.random() < 0.35) { const s = spot(14, 99); if (s) lay('life', s.x, s.y); }
   // in the enemy bases
-  for (const b of bases) b.loot.forEach(([c, r], i) => lay(i ? pick(['rapid', 'pierce', 'shield', 'repair']) : 'bag', mid(c), mid(r), cash() * 1.5));
+  for (const b of bases) b.loot.forEach(([c, r], i) => lay(i ? pick(['pierce', 'shield', 'repair', 'shield', 'rapid']) : 'bag', mid(c), mid(r), cash() * 1.5));
   // captured tanks: the first is never far away
   for (let i = 0; i < (n < 2 ? 1 : n < 10 ? 2 : 3); i++) { const s = spot(9, i ? 99 : 15); if (s) captives.push({ x: s.x, y: s.y, t: 0 }); }
   // neutral turrets

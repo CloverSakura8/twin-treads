@@ -57,7 +57,7 @@ function upgradeBase(b, why) {
   banner = { text: why, sub: 'Tanks from that base are now level ' + (b.tech + 1), t: 2.4, small: true, col: '#ff8a7a' };
 }
 function rankUp(e, rank) {
-  while (e.rank < rank) { e.rank++; const h = 1 + Math.floor(wave / 9); e.hp += h; e.maxHp += h; e.fireDelay *= 0.86; e.speed *= 1.06; }
+  while (e.rank < rank) { e.rank++; const h = 1 + Math.floor(wave / 15); e.hp += h; e.maxHp += h; e.fireDelay *= 0.86; e.speed *= 1.06; }
   ring(e.x, e.y, '#ffd84d', 30);
 }
 // Supply trucks: unarmed, and worth stopping. They run along the roads from one base to another.
@@ -70,7 +70,7 @@ function sendTrucks(dt) {
     if (enemies.filter(e => e.truck && !e.dead).length >= (wave < 10 ? 1 : 2)) continue;
     const to = pick(live.filter(o => o !== b && o.tech < WORLD.topTech(wave))); if (!to) continue;
     const [c, r] = b.spawns[roll(0, 3)], s = freeSpotNear(mid(c), mid(r), 13), e = makeEnemy('truck', s.x, s.y, b);
-    e.truck = true; e.to = to; e.bag = 400 + 60 * wave; e.loot = ['bag', 'chip']; enemies.push(e); tanks.push(e);
+    e.truck = true; e.to = to; e.bag = 250 + 30 * wave; e.loot = ['bag', 'chip']; enemies.push(e); tanks.push(e);
     banner = { text: 'SUPPLY TRUCK ON THE MOVE', sub: 'Stop it before it upgrades a base. It\'s the yellow dot on the map', t: 2.6, small: true, col: '#ffd84d' }; sfx.elite();
   }
 }

@@ -18,6 +18,7 @@ const ICON = {
   engine() { for (const x of [-7, 0, 7]) ln(x - 3, -7, x + 3, 0, x - 3, 7); },
   armor() { shieldPath(1); ctx.fill(); },
   cannon() { shell(4.5, 1, 6.5, 17); shell(-3, -1, 6.5, 13); ctx.globalAlpha *= 0.5; shell(-9.5, -2, 5, 9); },
+  chassis() { ctx.fillRect(-9, -8, 4, 16); ctx.fillRect(5, -8, 4, 16); ctx.fillRect(-5, -5, 10, 3); ctx.fillRect(-5, 2, 10, 3); },
   turbo() { for (const x of [-7, 0, 7]) ln(x - 3, -7, x + 3, 0, x - 3, 7); },
   blast() { ctx.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, r = i % 2 ? 5.5 : 11; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffffff'; dot(0, 0, 2.6); },
   spread() { for (const a of [-0.75, 0, 0.75]) { ctx.save(); ctx.translate(0, 11); ctx.rotate(a); shell(0, -15, 5, 9); ln(0, -8, 0, -3); ctx.restore(); } },

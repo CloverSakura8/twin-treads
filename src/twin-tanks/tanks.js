@@ -34,7 +34,7 @@ function turn(t, dir) {
   }
   t.dir = dir;
 }
-// a giant, or a tank with the best Turbo Tracks, drives straight through brick and sandbags, but not the walls round either base
+// a giant, or a tank with the best Turbo Engine, drives straight through brick and sandbags, but not the walls round either base
 function plough(x, y) {
   for (const [ox, oy] of [[-14, -14], [14, -14], [-14, 14], [14, 14]]) {
     const c = cell(x + ox), r = cell(y + oy);

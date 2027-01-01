@@ -54,7 +54,7 @@ function leaveSquad(e) { e.squad = null; e.raiding = false; e.role = 'patrol'; e
 function sendSquads(free, duo) {
   const calm = liveBases().filter(b => b.alarmT <= 0), from = calm.length ? calm : liveBases();
   if (!from.length || squads.length > 3) return false;
-  const a = from.sort((p, q) => (q.stock > 0) - (p.stock > 0) || (p === raidFrom) - (q === raidFrom) || Math.random() - 0.5)[0], size = RAID.size(wave, duo + 1);
+  const a = from.sort((p, q) => (q.stock > 0) - (p.stock > 0) || (p === raidFrom) - (q === raidFrom) || Math.random() - 0.5)[0], size = Math.round(RAID.size(wave, duo + 1) * mercy());
   const two = ++raidNo % 2 === 0 && from.length > 1 && wave >= (duo ? SQUAD.twoDuo : SQUAD.twoSolo);
   const apart = b => Math.abs(Math.atan2(Math.sin(bearing(a) - bearing(b)), Math.cos(bearing(a) - bearing(b))));
   const b = two ? from.filter(o => o !== a).sort((p, q) => apart(q) - apart(p))[0] : null, each = b ? Math.max(3, Math.ceil(size * SQUAD.share)) : Math.max(2, size);

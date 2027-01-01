@@ -1,9 +1,13 @@
 // Creating, spawning and killing player tanks, and the co-op rescue of a frozen partner.
 'use strict';
 
+// how fast a tank with these upgrades drives, next to a new one: the engine against everything it's carrying
+function speedOf(up) { let k = 1 + POWERS.engine[up.turbo]; for (const w in WEIGHT) k -= WEIGHT[w][up[w] || 0]; return Math.max(SLOWEST, k); }
+// the chassis a tank needs for the guns and armour it has
+function chassisFor(up) { return Math.max(0, ...Object.keys(NEEDS).map(k => (up[k] ? NEEDS[k][up[k] - 1] : 0))); }
 function makePlayer(i) {
   return { team: 0, idx: i, x: 0, y: 0, rx: 0, ry: 0, dir: 0, h: 13, speed: TANK.speed, lives: 3, score: 0, dead: true, respawn: 0,
-           shield: 0, rapid: 0, pierce: 0, cool: 0, tread: 0, maxBullets: 1, fireDelay: TANK.reload, bulletSpeed: TANK.shell, dmg: 1, armor: 0,
+           shield: 0, rapid: 0, pierce: 0, cool: 0, skid: 0, tread: 0, maxBullets: 1, fireDelay: TANK.reload, bulletSpeed: TANK.shell, dmg: 1, armor: 0,
            up: Object.fromEntries(Object.keys(UPG).filter(k => !UPG[k].team).map(k => [k, 0])),
            kits: {}, kitSel: null,        // special kit charges left this level, and the kit the button uses
            // frozen: out of lives in a two-player game, waiting for the partner to rescue them.
@@ -14,8 +18,8 @@ function makePlayer(i) {
 function spawnPlayer(p, x, y) {
   const s = P_SPAWN[p.idx];
   p.x = p.rx = x === undefined ? s.c * T + 16 : x; p.y = p.ry = y === undefined ? s.r * T + 16 : y;
-  p.dir = 0; p.dead = false; p.cool = 0; p.slide = 0; p.ice = 0; p.giant = 0;
-  p.shield = Math.max(p.shield, SPAWN_SHIELD + 0.5 * p.up.armor); p.armor = p.up.armor;
+  p.dir = 0; p.dead = false; p.cool = 0; p.slide = p.skid = 0; p.ice = 0; p.giant = 0;
+  p.shield = Math.max(p.shield, SPAWN_SHIELD + 0.5 * p.up.armor); p.armor = ARMOR_FREE + p.up.armor;
   if (!tanks.includes(p)) tanks.push(p);
   ring(p.x, p.y, PCOL[p.idx].col, 30);
 }

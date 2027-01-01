@@ -8,7 +8,7 @@ To play locally, open `twin-tanks.html` in Chrome. It needs the `src/` folder ne
 
 ## How to play
 
-Your base is in the middle of the map and the enemy has several round the edges: two on level 1, up to six later on. Win a level by **destroying every enemy base**, or by running them out of tanks. Lose your core, or every tank you have, and the game is over. Between levels, spend what you've earned in the workshop. On levels 20, 30, 40 and 50 the Juggernaut marches on your base, and destroying it wins the level (it comes back armoured, fast and final after the first). New ground (mud, sandbags, rubble, ice) and new enemies (Repair Tank, Guardian, Siege Tank, Interceptor) come in gradually from level 7 on. The map grows as you go, from 49 by 37 tiles to 73 by 53.
+Your base is in the middle of the map and the enemy has several round the edges: two on level 1, up to six later on. Win a level by **destroying every enemy base**, or by running them out of tanks. Lose your core, or every tank you have, and the game is over. Between levels, spend what you've earned in the workshop. On levels 20, 30, 40 and 50 the Juggernaut marches on your base, and destroying it wins the level (it comes back armoured, fast and final after the first). New enemies (Repair Tank, Guardian, Siege Tank, Interceptor) come in gradually from level 7 on. The map grows as you go, from 49 by 37 tiles to 73 by 53.
 
 ### Exploring
 
@@ -19,6 +19,18 @@ The map starts dark and fills in as you drive. The small map in the corner shows
 - **Ruins and vaults**: cash, research and pickups are hidden inside. Vaults are steel with one brick door. There's loot inside the enemy bases too.
 - **Warp gates**: a destroyed base leaves one behind. Drive onto it to jump home, and onto the one at home to jump back to the front.
 - **Roads** are a little quicker, and join the bases together.
+
+### Difficult ground
+
+| Ground | From level | What it does |
+|---|---|---|
+| Mud | 2 | Slows you to about half speed |
+| Ice | 3 | You slide on for a moment before a turn or a stop takes |
+| Mines | 4 | Cost a hit if you drive over one. Shoot them to clear them, or lure enemies in: they work on everyone. Chassis 2 makes you immune |
+| Sandbags | 5 | Block the way until something shoots them |
+| Rubble | 7 | Slows you a little. Shot-out walls sometimes leave it behind |
+
+Mud and ice lie across the roads too. A better engine helps with both.
 
 ### AI tanks and their orders
 
@@ -61,7 +73,7 @@ Press `C` (or Select / Back / View on a controller) in the lobby, or choose Cont
 
 The game saves by itself every time you reach the workshop, and after everything you buy. Next time, join as usual and choose **Continue**, and you're back in the workshop before the level you'd reached. If you leave in the middle of a level, you start that level again.
 
-- If you lose, the save stays. You can have another go at that level, with a full core and at least three tanks each, and the enemy gives back up to two of its extra upgrades.
+- If you lose, the save stays. You can have another go at that level with a full core, one more tank each and half the cash you'd earned, against fewer enemies. The enemy also gives back up to two of its extra upgrades.
 - **New game** leaves your save alone until the new run has cleared level 1.
 - If only one of you carries on, the other's tank is kept, and they get it back when they join. The first to press a button is Player 1.
 - There's one save for each game. It lives in the browser, so another computer has its own, and clearing the browser's data for the site deletes it.
@@ -72,11 +84,13 @@ Everyone has a bomb from the start. Press the bomb button to put it down, drive 
 
 ### The enemy
 
+- **Their strength is numbers.** Every few seconds a **pack** of light tanks closes in on one of you, from two sides at once from level 4 and three from level 10. Most are easy to destroy and poor shots. They come out of their bases' stock, so each base you destroy means fewer of them. Packs are after you, not your core.
+- About **one tank in ten is really strong**: bigger, with a gold frame, much more health, and rapid fire from level 2. Some carry research or a pickup.
 - Each base is a walled yard with gates, turrets, some loot and a headquarters in the middle. Destroy the headquarters and that base stops building tanks. Each has a limited number of tanks to build.
 - Every tank has a job. **Guards** protect their base, with more joining in when you come close. **Hunters** come after you. **Patrols** tour the map and give chase when they see you. **Collectors** fetch pickups and boxes. **Repair Tanks** heal others and rebuild their base's walls and turrets.
 - **Raids** set off for your core every so often, with a warning that says which direction they're coming from. Raiders flash on the map. In between, you're free to explore.
 - From level 3, raids come as **squads**. They form up outside their base, then march behind their toughest tank, which has extra health and, from level 7, a shield. A Repair Tank (from level 5) heals them on the way, and a Siege Tank (from level 8) hangs back and shells your core from further off than the rest. If you get close, some of them turn on you. From level 12 with two players (20 on your own), every other raid is two squads at once from different sides.
-- **They upgrade too.** Supply trucks drive from base to base, and each one that arrives makes that base's tanks tougher, faster and quicker to fire (count the chevrons). Collectors who get home with your cash or research do the same. Stop a truck and its cash and research are yours. The enemy also buys one upgrade after every level, and the workshop shows you which.
+- **They upgrade too.** Supply trucks drive from base to base, and each one that arrives makes that base's tanks tougher, faster and quicker to fire (count the chevrons). Collectors race you for every pickup and keep what they grab, rapid fire included. Collectors who get home with your cash or research do the same. Stop a truck and its cash and research are yours. The enemy also buys one upgrade after every level, and the workshop shows you which.
 - **They keep pace with you.** From level 3, if you win a level without losing a tank or taking a hit on your core, they buy two upgrades instead of one. The extra one is never armour: it makes them quicker, sharper or more numerous, not slower to kill. If you lose the game, they give back the last two extras, so your next try at that level is a bit easier.
 - They find real routes, and shoot when something is in their sights. Tanks under trees are hard to spot. Early levels are slower and make more mistakes; later ones dodge shells and back away from bombs.
 - Your base starts with two free gun towers, theirs with one turret each, then two from level 6, three from 16 and four from 28.
@@ -117,19 +131,25 @@ Both go into one pot that the two players share.
 
 ### The workshop
 
-After every level each player gets a cursor on the same screen. **Research unlocks an item for good, then cash buys and upgrades it.** There are no trade-offs: everything makes you stronger, and the enemies get tougher to match. Move down to Ready when you're done; once one player is ready the other has 45 seconds.
+After every level each player gets a cursor on the same screen. **Research unlocks an item for good, then cash buys and upgrades it.** You can't have everything at once:
+
+- **Chassis first.** Every gun, and every rank of Armour after the first, needs a chassis that can carry it. A small chassis symbol with a number shows which one.
+- **Weight slows you down.** Armour most of all, then the chassis and the guns. Turbo Engine is how you win the speed back. The panel shows your speed now and what it would become.
+
+Every tank can take one hit before it's destroyed, even without Armour. Move down to Ready when you're done; once one player is ready the other has 45 seconds.
 
 | Firepower (each player's own) | |
 |---|---|
+| Chassis | Comes first: each rank can carry bigger guns and armour. From rank 2, mines can't hurt you |
 | Rapid Cannon | Quicker reload, faster shells, up to four in the air |
 | Blast Shells | More damage, then shells explode |
 | Spread Shot | Three, five, then seven shells at once |
 | Homing Rockets | Launch by themselves and chase enemies over walls |
 | Lightning Rounds | Each hit jumps to more enemies |
-| Turbo Tracks | Speed and grip, then drive straight through brick |
 
-| Survival | |
+| Speed and survival | |
 |---|---|
+| Turbo Engine | Speed and grip, then drive straight through brick |
 | Armour | Up to four extra hits, which grow back |
 | Magnet | Pickups fly to you, and pickups and boxes last longer |
 | Spare Tank | One more life, up to five |
@@ -156,7 +176,7 @@ After every level each player gets a cursor on the same screen. **Research unloc
 
 ### Pickups
 
-Destroyed enemies sometimes drop rapid fire, piercing shells, a shield, a core repair or an extra tank. Enemies race you for these too, and keep what they grab until you destroy them, when it drops again. The symbol over a tank shows what it has. From level 2 some arrive already powered up, carrying a research chip.
+Destroyed enemies sometimes drop rapid fire (8 seconds of it), piercing shells, a shield, a core repair or an extra tank. Enemies race you for these too, and keep what they grab until you destroy them, when it drops again. The symbol over a tank shows what it has.
 
 ### Twists
 
@@ -164,7 +184,7 @@ Every third level has one, named on the workshop screen beforehand: Gold Rush (k
 
 ### Rescuing your partner
 
-In a two-player game, a tank that loses its last life freezes instead of being knocked out. With a **Defroster**, whoever is still driving presses the kit button and their partner is back at once. Without one, the frozen tank sits somewhere you can drive to on the next level: park within the dashed ring for two seconds and your partner comes back with one life and all their upgrades. Clearing a level also gives anyone with fewer than three tanks one back. The game ends only when both tanks are out or the core falls.
+In a two-player game, a tank that loses its last life freezes instead of being knocked out. With a **Defroster**, whoever is still driving presses the kit button and their partner is back at once. Without one, the frozen tank sits somewhere you can drive to on the next level: park within the dashed ring for two seconds and your partner comes back with one life and all their upgrades. Clearing a level also repairs the core, and brings anyone with fewer than three tanks back up by two, to three at most. The game ends only when both tanks are out or the core falls.
 
 ## Code layout
 
@@ -190,7 +210,9 @@ No build step and no dependencies. Open `twin-tanks.html` in Chrome and play. It
 | `foeai.js` | How enemies think: jobs, raids, routes, aiming, dodging |
 | `squads.js` | Raids that form up, march and fight as a team |
 | `aces.js` | The named rivals: when they come, how they fight, what they pay |
-| `bonuses.js` | Enemies taking pickups, powered-up arrivals, what they drop, enemy shields, explosions |
+| `packs.js` | The crowds that come for you, and the one strong tank in ten |
+| `mines.js` | Minefields |
+| `bonuses.js` | Enemies taking pickups, which tanks are strong ones, what they drop, enemy shields, explosions |
 | `enemybase.js` | The enemy bases, supply trucks, and what the enemy buys between levels |
 | `boxes.js` | The boxes either side can take, and what they do |
 | `fun.js` | Combos, twists, scorch marks, hit-stop and slow motion |

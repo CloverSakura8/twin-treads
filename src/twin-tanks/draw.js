@@ -182,6 +182,12 @@ function drawTank(t, pal, kind) {
   if (t.maxHp > 1 && !t.ace) hpPips(t);
   ctx.restore();
 }
+function drawMine(m) {
+  const on = (time * 1.6 + m.c * 0.37 + m.r * 0.21) % 1 < 0.3;
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(m.x, m.y + 1.5, 9, 0, 6.3); ctx.fill();
+  ctx.fillStyle = '#5b3340'; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; ctx.beginPath(); ctx.arc(m.x + Math.cos(a) * 8, m.y + Math.sin(a) * 8, 2, 0, 6.3); ctx.fill(); }
+  ctx.fillStyle = '#8c4455'; ctx.beginPath(); ctx.arc(m.x, m.y, 7.5, 0, 6.3); ctx.fill(); ctx.fillStyle = on ? '#ffdf6b' : '#ff5a4a'; ctx.beginPath(); ctx.arc(m.x, m.y, 3, 0, 6.3); ctx.fill();
+}
 function star(x, y, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); }
 // an ace: a bit bigger than the rest, in its own colours, with a glow. While its shockwave builds up, the ring shows how far it'll reach
 function drawAce(e) {
@@ -495,6 +501,7 @@ function drawWorld(v) {
   drawCore(); for (const b of bases) if (!b.dead && see(b)) drawHQ(b);
   for (const b of charges) if (see(b, 230)) drawBomb(b);
   for (const t of towers) if (see(t)) drawTower(t);
+  for (const m of mines) if (see(m, 20)) drawMine(m);
   for (const k of captives) if (see(k, 50)) drawCaptive(k);
   for (const p of players) if (p && p.frozen && p.mark) drawMark(p);
   for (const d of decoys) if (see(d)) drawDecoy(d);
@@ -517,7 +524,8 @@ function drawWorld(v) {
     }
     if (e.giant > 0) drawGiantGlow(e, '#ff5a4a');
     drawBoons(e);
-    drawTank(e, ETYPES[e.type], e.type);
+    if (e.elite) { ctx.save(); ctx.translate(e.rx, e.ry); ctx.scale(BRUISER.size, BRUISER.size); ctx.translate(-e.rx, -e.ry); drawTank(e, ETYPES[e.type], e.type); ctx.restore(); ctx.strokeStyle = '#ffd84d'; ctx.lineWidth = 2; rr(e.rx - 18, e.ry - 18, 36, 36, 7); ctx.stroke(); }
+    else drawTank(e, ETYPES[e.type], e.type);
     if (rushThem > 0) drawRush(e, '#ff8a7a');
     if (cryoSlow(e) < 1) { ctx.fillStyle = 'rgba(175,232,255,0.4)'; ctx.beginPath(); ctx.arc(e.rx, e.ry, 14, 0, 6.3); ctx.fill(); }
     if (empTimer > 0) drawIceBlock(e);

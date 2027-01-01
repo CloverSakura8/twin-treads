@@ -14,7 +14,7 @@ function makeEnemy(type, x, y, home) {
            // role: its current job. route: which way round it goes to your core. react: seconds before its first shot at a new target.
            // face / look / step: what it's doing right now (shooting that way, watching that way, driving to that tile)
            role: 'hunt', route: Math.floor(Math.random() * 4), react: BRAIN.react(n) * F.lookout.react(k.lookout) * (0.8 + Math.random() * 0.5), aimT: 0, face: -1, look: -1, step: null, stand: 0, holdT: 0, post: null, postT: 0,
-           squad: null, slot: '', ace: null,      // the squad it's raiding with and its place in it; the rival it is
+           pack: null, squad: null, slot: '', ace: null,      // the squad it's raiding with and its place in it; the rival it is
            prize: null, stop: null, stopT: 0, angry: 0, mendT: 4,      // what it's fetching, where it's patrolling to, how long it stays angry after seeing you
            giant: 0, bag: 0, wallDmg: d.wallDmg || 0,
            fix: REPAIR_TANK.every, beam: null,
@@ -30,7 +30,7 @@ function killEnemy(e, by, noDrop) {
   if (by && (by.turret || by.ai)) {
     // turret and AI friend kills: the points are split between the joined players
     earnShared(d.score * gold, e.x, e.y - 10);
-  } else if (by && by.team === 0) earn(by, Math.round(d.score * gold * (e.boss ? 1 : addCombo(e.x, e.y)) / 10) * 10, e.x, e.y - 10);
+  } else if (by && by.team === 0) earn(by, Math.round(d.score * (e.elite ? 4 : 1) * gold * (e.boss ? 1 : addCombo(e.x, e.y)) / 10) * 10, e.x, e.y - 10);
   burst(e.x, e.y, d.col, e.boss ? 90 : 20, e.boss ? 320 : 170, e.boss ? 1.4 : 0.6); ring(e.x, e.y, d.lite, e.boss ? 120 : 34);
   if (e.boss) {
     addResearch(BOSS_RP, e.x, e.y + 14);
@@ -43,7 +43,7 @@ function killEnemy(e, by, noDrop) {
   if (by && by.team === 0) freezeFrame(0.035);
   if (e.loot.length) { dropLoot(e); return; }
   if (Math.random() < DROP_CHANCE && powerups.filter(u => u.ttl !== Infinity && u.type !== 'chip' && u.type !== 'bag').length < 4) {
-    const keys = ['rapid', 'pierce', 'shield', 'repair', 'life'], wts = [3, 2.5, 2.5, core.hp < core.max ? 3 : 1, 1];
+    const keys = ['rapid', 'pierce', 'shield', 'repair', 'life'], wts = [1.6, 2.5, 2.5, core.hp < core.max ? 3 : 1, 1];
     let r = Math.random() * wts.reduce((a, b) => a + b, 0), k = 0;
     while (r > wts[k]) r -= wts[k++];
     powerups.push({ x: e.x, y: e.y, type: keys[k], ttl: PICKUP_TTL });

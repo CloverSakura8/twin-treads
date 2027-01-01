@@ -56,7 +56,7 @@ function genWorld(n) {
     const blob = (t, lo, hi) => { const c0 = roll(0, COLS - 1), r0 = roll(0, ROWS - 1), a = lo + Math.random() * (hi - lo), b = lo + Math.random() * (hi - lo); for (let r = Math.floor(r0 - b); r <= r0 + b; r++) for (let c = Math.floor(c0 - a); c <= c0 + a; c++) if (((c - c0) / a) ** 2 + ((r - r0) / b) ** 2 < 0.75 + Math.random() * 0.4) put(c, r, t); };
     for (let i = 0; i < area / 230; i++) blob(CANOPY, 1.6, 3.8);
     for (let i = 0; i < area / 420; i++) blob(WATER, 1.6, 3.6);
-    for (const k of ['mud', 'rubble', 'ice']) if (n >= TERRAIN[k].from) for (let i = 0; i < area / 620; i++) blob(TERRAIN[k].tile, 1.5, 3.2);
+    for (const k of ['mud', 'rubble', 'ice']) if (n >= TERRAIN[k].from) for (let i = 0; i < area / (k === 'rubble' ? 500 : n < 4 ? 180 : 125); i++) blob(TERRAIN[k].tile, 1.8, 3.8);
     if (twist === 'ice') for (let i = 0; i < area / 90; i++) blob(ICE, 2, 4.5);
     // walls: lines, corners, pillars and sandbags
     for (let i = 0; i < area / 26; i++) {
@@ -94,6 +94,11 @@ function genWorld(n) {
       // stay outside your own base
       if (Math.abs(r - CORE.r) < 6 && Math.abs(r1 - CORE.r) < 6) { const y = pick([4, ROWS - 6]); drive([[c, r], [c, y], [c1, y], [c1, r1]]); } else drive(DX[a] ? [[c, r], [c1, r], [c1, r1]] : [[c, r], [c, r1], [c1, r1]]);
     });
+    // puddles and frozen stretches across the roads too, so the easy way isn't always easy
+    for (const k of ['mud', 'ice']) if (n >= TERRAIN[k].from) for (let i = 0; i < area / 45; i++) {
+      const c0 = roll(2, COLS - 3), r0 = roll(2, ROWS - 3);
+      if (road[idx(c0, r0)] && !kept(c0, r0, 1)) for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) if (inWorld(c0 + x, r0 + y) && !kept(c0 + x, r0 + y, 0) && g[r0 + y][c0 + x] === EMPTY && Math.random() < 0.85) g[r0 + y][c0 + x] = TERRAIN[k].tile;
+    }
     // the bases themselves, then your own
     for (const b of bases) {
       for (let y = -4; y <= 4; y++) for (let x = -5; x <= 5; x++) g[b.r + y][b.c + x] = EMPTY;
@@ -136,7 +141,7 @@ function breakWall(c, r) {
 
 // ---- terrain under a tank ----
 function tileAt(x, y) { const c = Math.floor(x / T), r = Math.floor(y / T); return inWorld(c, r) ? grid[r][c] : EMPTY; }
-function trackEase(t) { return t.team === 0 ? POWERS.grip[t.up.turbo] : 1; }      // Turbo Tracks: how much of the ground's slowing you still feel
+function trackEase(t) { return t.team === 0 ? POWERS.grip[t.up.turbo] : 1; }      // Turbo Engine: how much of the ground's slowing you still feel
 // speed multiplier from the ground (the boss ignores terrain). Roads are a little quicker for everyone.
 function groundSpeed(t) {
   if (t.boss) return 1;

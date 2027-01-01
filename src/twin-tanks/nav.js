@@ -7,11 +7,12 @@ const clampC = c => Math.max(0, Math.min(COLS - 1, c)), clampR = r => Math.max(0
 // Cost for a tank of this side to enter a tile. 1e6: it can't.
 function navCost(c, r, side) {
   const g = grid[r][c];
+  if (mineMap.size && mineAt(c, r)) return 9;
   if (g === EMPTY) return road[r * COLS + c] ? 0.9 : c === CORE.c && r === CORE.r ? 1e6 : 1;
   if (g === BLOCK || g === WATER || g === HQ_TILE) return 1e6;
   if (g === WALL) { const o = own[r * COLS + c]; return o && o === side + 1 ? 1e6 : 3.2; }      // own: 1 your walls, 2 theirs
   if (g === TOWER) { const t = towerAt(c, r); return t && t.team === 1 - side ? 4.5 : 1e6; }
-  return g === MUD ? 1.5 : g === RUBBLE ? 1.2 : 1;
+  return g === MUD ? 1.8 : g === RUBBLE ? 1.2 : 1;
 }
 // Distance from every tile to (c0, r0). extra(c, r): added cost, used to send tanks round different sides.
 // A binary heap in two plain arrays, since this runs many times a second on a big map.

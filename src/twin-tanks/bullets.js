@@ -40,7 +40,7 @@ function bulletCheck(b) {
     const c = Math.floor((b.x + px * s) / T), r = Math.floor((b.y + py * s) / T);
     if (c < 0 || r < 0 || c >= COLS || r >= ROWS || (c === lc && r === lr)) continue;
     lc = c; lr = r;
-    if (c === CORE.c && r === CORE.r) { hit = hard = true; if (b.team === 1) damageCore(); else sfx.clang(); continue; }
+    if (c === CORE.c && r === CORE.r) { hit = hard = true; if (b.team === 1 && !b.owner.pack) damageCore(); else sfx.clang(); continue; }      // packs are after you, not the core
     const t = grid[r][c];
     if (t === HQ_TILE) { hit = hard = true; if (b.team === 0) hurtHQ(baseAt(c, r), Math.min(HQ.maxHit, b.dmg), b.owner); else sfx.clang(); continue; }
     // walls that are steel for now (from a box)
